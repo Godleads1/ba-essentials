@@ -128,7 +128,10 @@ USE_TZ = True
 
 STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
-STATIC_ROOT = BASE_DIR / "var" / "static"
+# Built into the image by collectstatic. Never under var/: that folder is the persistent
+# "appdata" volume in production, and a volume hides what the image put there, so every
+# deploy would keep serving the first deploy's files (and fail on any new one).
+STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 # There is no public media root on purpose: customer files live in private
 # storage and are only served through authorized, time-limited views.
