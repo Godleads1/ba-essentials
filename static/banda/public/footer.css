@@ -1,0 +1,153 @@
+/* Public site footer (templates/banda/public/_footer.html), shared by every public page.
+   Self-contained: it carries its own copy of the logo rules, because not every public page
+   loads the stylesheet that defines them. The footer is always dark, in both colour schemes. */
+
+.sf {
+  --sf-bg: #1C1712;
+  --sf-panel: #2A221C;
+  --sf-line: rgba(255, 255, 255, .10);
+  --sf-text: rgba(255, 255, 255, .72);
+  --sf-soft: rgba(255, 255, 255, .55);
+  --sf-head: #FDFBF6;
+  --sf-accent: #B8BBE6;
+  --sf-cta: #BE5928;
+  --sf-cta-dark: #A34A1F;
+  position: relative;
+  overflow: hidden;
+  background: var(--sf-bg);
+  color: var(--sf-text);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.sf a { color: inherit; text-decoration: none; transition: color .15s ease; }
+.sf a:hover, .sf button:hover { color: var(--sf-accent); }
+.sf a:focus-visible, .sf button:focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 3px; border-radius: 4px; }
+.sf-wrap {
+  position: relative;
+  z-index: 1;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+
+/* ---------- call to action (pages other than the home page) ---------- */
+.sf-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 32px;
+  padding: 44px 0 40px;
+  border-bottom: 1px solid var(--sf-line);
+}
+.sf-cta h2 {
+  margin: 0;
+  font-family: Lexend, system-ui, sans-serif;
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  color: var(--sf-head);
+  text-wrap: balance;
+}
+.sf-cta p { margin: 8px 0 0; max-width: 46ch; color: var(--sf-text); }
+.sf-cta-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.sf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1.5px solid rgba(255, 255, 255, .28);
+  border-radius: 10px;
+  padding: 11px 18px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--sf-head) !important;
+}
+.sf-btn:hover { border-color: var(--sf-accent); }
+.sf-btn--primary { border-color: var(--sf-cta); background: var(--sf-cta); }
+.sf-btn--primary:hover { border-color: var(--sf-cta-dark); background: var(--sf-cta-dark); }
+.sf-btn svg { width: 16px; height: 16px; }
+
+/* ---------- brand and link columns ---------- */
+.sf-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) repeat(4, minmax(0, 1fr));
+  gap: 32px 28px;
+  padding: 44px 0 36px;
+}
+.sf-brand { min-width: 0; }
+.sf-tagline { margin: 16px 0 0; max-width: 30ch; color: var(--sf-text); }
+.sf-email { margin: 10px 0 0; font-weight: 600; color: var(--sf-head); word-break: break-word; }
+.sf-head {
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--sf-soft);
+}
+.sf-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.sf-col button { padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+
+.sf-social { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; padding: 0; list-style: none; }
+.sf-social a {
+  display: inline-flex;
+  border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, .85);
+}
+.sf-social a:hover { border-color: var(--sf-accent); }
+
+/* ---------- legal line and wordmark ---------- */
+.sf-legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 24px;
+  padding: 18px 0 20px;
+  border-top: 1px solid var(--sf-line);
+  font-size: 12.5px;
+  color: var(--sf-soft);
+}
+.sf-legal p { margin: 0; }
+.sf-mark {
+  position: relative;
+  z-index: 0;
+  margin: 0 auto -0.17em;
+  max-width: 1000px;
+  padding-left: max(12px, env(safe-area-inset-left, 0px));
+  font-family: Inter, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(110px, 25vw, 270px);
+  line-height: .82;
+  letter-spacing: -.055em;
+  color: rgba(255, 255, 255, .05);
+  user-select: none;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* ---------- logo (same rules as the header logo) ---------- */
+.sf .logo { display: inline-flex; flex-direction: column; align-items: flex-start; font-size: 34px; line-height: 1; }
+.sf .logo-word { font-family: Inter, system-ui, sans-serif; font-weight: 800; line-height: .82; letter-spacing: -.035em; color: #FDFBF6; }
+.sf .logo-b { position: relative; display: inline-block; }
+.sf .logo-dot { position: absolute; left: .215em; top: .43em; width: .18em; height: .18em; border-radius: 50%; background: #D9662E; }
+.sf .logo-tag { font-family: Inter, system-ui, sans-serif; font-weight: 600; font-size: .2em; letter-spacing: .5em; margin-top: .55em; white-space: nowrap; color: #B8BBE6; }
+.sf .logo-tag .amp { color: #D9662E; letter-spacing: .3em; }
+
+/* ---------- narrower screens ---------- */
+@media (max-width: 900px) {
+  .sf-main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sf-brand { grid-column: 1 / -1; }
+}
+@media (max-width: 420px) {
+  .sf-cta-actions, .sf-btn { width: 100%; }
+  .sf-btn { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf a { transition: none; }
+}

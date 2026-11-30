@@ -1,16 +1,77 @@
-  <footer class="bg-cocoa-deep text-white">
-    <div class="mx-auto flex max-w-[1100px] flex-col gap-3 px-5 py-6 text-[13px] text-white/75 sm:flex-row sm:items-center sm:justify-between">
-      <div class="flex flex-col gap-3">
-        {% include "banda/public/_social.html" %}
-        <p>© {% now "Y" %} B &amp; A Essentials. All rights reserved.</p>
+{% load website %}{% social_profiles as profiles %}{% footer_details as biz %}{% url 'landing' as home_url %}
+  <footer class="sf">
+    <div class="sf-wrap">
+      {% if not hide_cta %}
+      <section class="sf-cta" aria-labelledby="sfCta">
+        <div>
+          <h2 id="sfCta">Ready to hand it over?</h2>
+          <p>Tell us the task. Real people do it, and it's checked before it reaches you.</p>
+        </div>
+        <div class="sf-cta-actions">
+          <a class="sf-btn sf-btn--primary" href="{% url 'signup' %}">Get started <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+          <a class="sf-btn" href="{% url 'contact' %}">Talk to us</a>
+        </div>
+      </section>
+      {% endif %}
+
+      <div class="sf-main">
+        <div class="sf-brand">
+          <a href="{{ home_url }}" class="logo" aria-label="banda, B and A Essentials, home">
+            <span class="logo-word" aria-hidden="true"><span class="logo-b">b<i class="logo-dot"></i></span>anda</span>
+            <span class="logo-tag" aria-hidden="true">B<span class="amp">&amp;</span>A ESSENTIALS</span>
+          </a>
+          <p class="sf-tagline">Business support for small businesses and SMEs in Nigeria, done by real people.</p>
+          <p class="sf-email">{{ biz.support_email }}</p>
+          {% if profiles %}
+          <ul class="sf-social" aria-label="banda on social media">
+            {% for p in profiles %}<li><a href="{{ p.url }}" target="_blank" rel="me noopener">{{ p.name }}<span class="sr-only"> (opens in a new tab)</span></a></li>{% endfor %}
+          </ul>
+          {% endif %}
+        </div>
+
+        <nav class="sf-col" aria-labelledby="sfServices">
+          <p class="sf-head" id="sfServices">Services</p>
+          <ul>
+            <li><a href="{% url 'public-services' %}">All services</a></li>
+            <li><a href="{{ home_url }}#services">What we do</a></li>
+            <li><a href="{{ home_url }}#pricing">Pricing</a></li>
+            <li><a href="{{ home_url }}#how">How it works</a></li>
+          </ul>
+        </nav>
+
+        <nav class="sf-col" aria-labelledby="sfCompany">
+          <p class="sf-head" id="sfCompany">Company</p>
+          <ul>
+            <li><a href="{{ home_url }}#about">About banda</a></li>
+            <li><a href="{{ home_url }}#faqs">FAQs</a></li>
+            {% for item in site_pages %}<li><a href="{% url 'website-page' slug=item.slug %}">{{ item.published_revision.title }}</a></li>{% endfor %}
+          </ul>
+        </nav>
+
+        <nav class="sf-col" aria-labelledby="sfSupport">
+          <p class="sf-head" id="sfSupport">Support</p>
+          <ul>
+            <li><a href="{% url 'contact' %}">Contact us</a></li>
+            <li><a href="{% url 'login' %}">Sign in</a></li>
+            <li><a href="{% url 'signup' %}">Create an account</a></li>
+          </ul>
+        </nav>
+
+        <nav class="sf-col" aria-labelledby="sfLegal">
+          <p class="sf-head" id="sfLegal">Legal</p>
+          <ul>
+            <li><a href="{% url 'terms' %}">Terms</a></li>
+            <li><a href="{% url 'privacy' %}">Privacy</a></li>
+            <li><a href="{% url 'cookies' %}">Cookies</a></li>
+            <li><button type="button" data-cookie-settings>Cookie settings</button></li>
+          </ul>
+        </nav>
       </div>
-      <ul class="flex flex-wrap gap-x-5 gap-y-2">
-        <li><a href="{% url 'contact' %}" class="hover:text-white">Contact</a></li>
-        {% for item in site_pages %}<li><a href="{% url 'website-page' slug=item.slug %}" class="hover:text-white">{{ item.published_revision.title }}</a></li>{% endfor %}
-        <li><a href="{% url 'terms' %}" class="hover:text-white">Terms</a></li>
-        <li><a href="{% url 'privacy' %}" class="hover:text-white">Privacy</a></li>
-        <li><a href="{% url 'cookies' %}" class="hover:text-white">Cookies</a></li>
-        <li><button type="button" data-cookie-settings class="hover:text-white">Cookie settings</button></li>
-      </ul>
+
+      <div class="sf-legal">
+        <p>© {% now "Y" %} B &amp; A Essentials. All rights reserved.</p>
+        <p>{{ biz.legal_name }} is {{ biz.legal_description }}.</p>
+      </div>
     </div>
+    <div class="sf-mark" aria-hidden="true">banda</div>
   </footer>
