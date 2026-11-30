@@ -36,3 +36,4 @@ Thumbs.db
 
 # Server-only files (docs/HOSTINGER.md)
 deploy/certs/
+staticfiles/

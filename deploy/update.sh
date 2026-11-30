@@ -12,7 +12,7 @@ before="$(git rev-parse --short HEAD)"
 git fetch --quiet origin main
 git merge --ff-only origin/main
 after="$(git rev-parse --short HEAD)"
-echo "$before -> $after (to go back: git checkout $before, then run this script again)"
+echo "$before -> $after (to go back: git checkout $before, then docker compose build web && docker compose up -d web)"
 
 say "Backup before changing anything"
 docker compose exec -T web python manage.py run_backups || {
@@ -33,7 +33,15 @@ docker image prune -f >/dev/null
 say "Checking"
 for _ in $(seq 1 30); do
     status="$(docker inspect --format '{{.State.Health.Status}}' banda-web-1 2>/dev/null || echo starting)"
-    [ "$status" = "healthy" ] && { echo "The site is up ($after)."; exit 0; }
+    if [ "$status" = "healthy" ]; then
+        # The health check doesn't render a page, so also load the home page the way a visitor would.
+        if docker compose exec -T web python -c "import os, urllib.request as u; host = os.environ['DJANGO_ALLOWED_HOSTS'].split(',')[0].strip(); u.urlopen(u.Request('http://127.0.0.1:8000/', headers={'Host': host, 'X-Forwarded-Proto': 'https'}), timeout=10)" >/dev/null 2>&1; then
+            echo "The site is up ($after)."; exit 0
+        fi
+        echo "The app is running but the home page fails. Look at: docker compose logs --tail 100 web" >&2
+        echo "To go back: git checkout $before, then docker compose build web && docker compose up -d web" >&2
+        exit 1
+    fi
     sleep 4
 done
 echo "The web container isn't healthy yet. Look at: docker compose logs --tail 100 web" >&2

@@ -113,3 +113,24 @@ def test_ssh_settings_sort_before_cloud_init():
     for setting in ("PermitRootLogin no", "PasswordAuthentication no", "KbdInteractiveAuthentication no"):
         assert setting in harden
     assert "sshd -t" in harden
+
+
+def test_static_files_are_not_hidden_by_a_volume():
+    """collectstatic runs in the image; a volume mounted over STATIC_ROOT would hide every new
+    or changed file and keep serving the first deploy's (the 30 Nov 2026 footer outage)."""
+    from django.conf import settings
+
+    from config.settings import base
+
+    static_root = Path(base.STATIC_ROOT).resolve().relative_to(ROOT)
+    mounts = [m.split(":")[1] for s in _services().values() for m in s.get("volumes", []) if ":" in str(m)]
+    for mount in mounts:
+        inside = Path(mount).relative_to("/app") if mount.startswith("/app") else None
+        assert inside is None or not (static_root == inside or inside in static_root.parents), (
+            f"STATIC_ROOT ({static_root}) is under the volume mounted at {mount}")
+    assert settings.STATIC_ROOT  # still configured
+
+
+def test_the_update_script_checks_a_real_page():
+    script = (DEPLOY / "update.sh").read_text(encoding="utf-8")
+    assert "http://127.0.0.1:8000/'" in script and "The site is up" in script
