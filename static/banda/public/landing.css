@@ -17,7 +17,7 @@
     .logo--lg .logo-tag { font-weight: 500; font-size: .172em; letter-spacing: .66em; margin-top: .62em; }
 
     /* ---------- motion ---------- */
-    .reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
+    .reveal { opacity: 0; transform: translateY(22px); transition: opacity .7s cubic-bezier(.22,1,.36,1), transform .7s cubic-bezier(.22,1,.36,1); }
     .reveal.in { opacity: 1; transform: none; }
     .bar { width: 0; transition: width 1.2s cubic-bezier(.22,1,.36,1) .3s; }
     .float { animation: float 7s ease-in-out infinite; }
@@ -46,11 +46,33 @@
     .grid-cell { position: absolute; width: var(--cell, 64px); height: var(--cell, 64px); background: rgba(51,57,127,.035); }
     .dot-grid { background-image: radial-gradient(rgba(51,57,127,.13) 1px, transparent 1px); background-size: 18px 18px; }
 
+    /* ---------- hero entrance: plays on load with CSS alone, so nothing waits for scripts ---------- */
+    @keyframes hero-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+    @keyframes hero-word { from { opacity: 0; transform: translateY(.42em) rotate(2deg); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+    @keyframes hero-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    @keyframes dot-pop { 0% { transform: scale(1); } 40% { transform: scale(1.7); } 100% { transform: scale(1); } }
+    @keyframes grid-drift { to { transform: translate3d(-32px, -24px, 0); } }
+    .hero-seq .hs { animation: hero-rise .8s cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--i, 0) * 120ms + 60ms); }
+    .hero-seq .hw { display: inline-block; animation: hero-word .75s cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--i, 0) * 110ms + 60ms); }
+    .hero-seq .hero-underline path { animation: hero-draw .9s cubic-bezier(.22,1,.36,1) 1.1s both; }
+    #siteHeader .logo-dot { animation: dot-pop .7s cubic-bezier(.34,1.56,.64,1) 1.5s 1; }
+    #top .grid-lines { animation: grid-drift 24s ease-in-out infinite alternate; will-change: transform; }
+
+    /* ---------- How it works: a track that fills as the visitor scrolls; numbers light up ---------- */
+    .how-line { display: none; }
+    @media (min-width: 1024px) {
+      .how-line { display: block; position: absolute; left: 12%; right: 12%; top: 0; height: 3px; margin-top: -1.5px; border-radius: 3px; background: rgba(51,57,127,.14); z-index: 1; pointer-events: none; }
+      .how-line span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #33397F, #D9662E); transform-origin: left center; transform: scaleX(var(--p, 0)); }
+      .how-num { transition: background-color .35s ease, scale .45s cubic-bezier(.34,1.56,.64,1); }
+      .how-num.lit { background-color: #D9662E; scale: 1.12; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       *, *::before, *::after { animation: none !important; transition: none !important; }
       .reveal { opacity: 1; transform: none; }
       .hero-underline path { stroke-dashoffset: 0; }
+      .how-line span { transform: none; }
     }
 
     /* ---------- dashboard showcase (after the hero) ---------- */

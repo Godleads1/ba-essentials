@@ -59,24 +59,24 @@
       <div aria-hidden="true" class="grid-lines grid-fade pointer-events-none absolute inset-0"></div>
 
       <div class="relative mx-auto grid max-w-site items-center gap-14 px-5 pb-16 pt-12 lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:px-0 lg:pb-[88px] lg:pt-[76px]">
-        <div class="reveal">
-          <span class="inline-flex items-center gap-2 rounded-full border border-brand-orange/20 bg-pill-orangeBg px-4 py-2 text-[11px] font-bold tracking-[0.12em] text-ink">
+        <div class="hero-seq">
+          <span style="--i:0" class="hs inline-flex items-center gap-2 rounded-full border border-brand-orange/20 bg-pill-orangeBg px-4 py-2 text-[11px] font-bold tracking-[0.12em] text-ink">
             <span class="relative flex h-1.5 w-1.5"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-orange opacity-60"></span><span class="relative h-1.5 w-1.5 rounded-full bg-brand-orange"></span></span>
             {{ home.hero_eyebrow }}
           </span>
 
           <h1 class="mt-6 font-display text-[33px] font-semibold leading-[1.1] tracking-[-0.025em] text-ink min-[400px]:text-[36px] sm:text-[46px] lg:text-[49px]">
-            {{ home.hero_title }}<br />
-            <span class="relative inline-block whitespace-nowrap text-brand-navy">{{ home.hero_title_highlight }}
+            <span class="hw" style="--i:1">{{ home.hero_title }}</span><br />
+            <span class="hw relative inline-block whitespace-nowrap text-brand-navy" style="--i:3">{{ home.hero_title_highlight }}
               <svg aria-hidden="true" class="hero-underline absolute -bottom-2 left-0 h-3 w-full" viewBox="0 0 300 12" fill="none" preserveAspectRatio="none"><path d="M3 8.5C52 3 120 2.5 168 5c44 2.2 88 1.5 129-1.5" stroke="#D9662E" stroke-width="4" stroke-linecap="round" pathLength="1"/></svg>
             </span>
           </h1>
 
-          <p class="mt-7 max-w-[440px] text-[16.5px] leading-relaxed text-ink-muted">
+          <p style="--i:3" class="hs mt-7 max-w-[440px] text-[16.5px] leading-relaxed text-ink-muted">
             {{ home.hero_intro }}
           </p>
 
-          <div class="mt-8 flex flex-wrap gap-3">
+          <div style="--i:4" class="hs mt-8 flex flex-wrap gap-3">
             <a href="{% url 'login' %}" class="group inline-flex items-center gap-2 rounded-lg bg-brand-cta px-6 py-4 text-[14.5px] font-semibold text-white shadow-lg shadow-brand-orange/30 transition hover:-translate-y-0.5 hover:bg-brand-ctaDark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange focus-visible:ring-offset-2">
               {{ home.hero_button_primary }} <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-arrow-right h-4 w-4 transition-transform group-hover:translate-x-0.5"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
             </a>
@@ -85,7 +85,7 @@
             </a>
           </div>
 
-          <ul class="mt-9 flex flex-wrap gap-x-6 gap-y-3 border-t border-ink/10 pt-6 text-[13.5px] font-medium text-ink">
+          <ul style="--i:5" class="hs mt-9 flex flex-wrap gap-x-6 gap-y-3 border-t border-ink/10 pt-6 text-[13.5px] font-medium text-ink">
             <li class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-circle-check h-4 w-4 text-brand-navy"><circle cx="12" cy="12" r="10"></circle><path d="m16 9-5.5 5.5L8 12"></path></svg>{{ home.hero_benefit_1 }}</li>
             <li class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-circle-check h-4 w-4 text-brand-navy"><circle cx="12" cy="12" r="10"></circle><path d="m16 9-5.5 5.5L8 12"></path></svg>{{ home.hero_benefit_2 }}</li>
             <li class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-circle-check h-4 w-4 text-brand-navy"><circle cx="12" cy="12" r="10"></circle><path d="m16 9-5.5 5.5L8 12"></path></svg>{{ home.hero_benefit_3 }}</li>
@@ -93,7 +93,7 @@
         </div>
 
         <!-- Requests preview (illustrative) -->
-        <div class="reveal relative mt-4 min-w-0 lg:mt-0 lg:pl-6" style="transition-delay:.12s" role="group" aria-label="Example of the client dashboard: three requests with their statuses, and a note that deliverables are reviewed by a person before delivery">
+        <div class="reveal relative mt-4 min-w-0 lg:mt-0 lg:pl-6" style="transition-delay:.45s" role="group" aria-label="Example of the client dashboard: three requests with their statuses, and a note that deliverables are reviewed by a person before delivery">
           <!-- tilted backing panel -->
           <div aria-hidden="true" class="absolute -right-2 bottom-1 left-6 top-6 rotate-[4deg] rounded-3xl bg-brand-navy lg:-right-4 lg:left-14"></div>
           <div aria-hidden="true" class="absolute -right-3 -top-4 h-20 w-20 rounded-2xl border-2 border-dashed border-brand-orange/40"></div>
@@ -260,7 +260,7 @@
           </a></div>
         </div>
 
-        <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div data-stagger class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <a href="{% url 'public-services' %}?category=business-admin" class="svc reveal group flex flex-col rounded-xl border border-cream-line bg-white p-5 transition duration-300 hover:-translate-y-1 hover:border-brand-lavender hover:shadow-[0_18px_40px_-24px_rgba(51,57,127,.45)]">
             <span class="grid h-11 w-11 place-items-center rounded-lg bg-cream text-brand-navy transition-colors duration-300 group-hover:bg-brand-navy group-hover:text-white"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-briefcase h-[18px] w-[18px]"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path><rect width="20" height="14" x="2" y="6" rx="2"></rect></svg></span>
             <h3 class="mt-5 font-display text-[16px] font-semibold leading-snug">Business &amp; Admin</h3>
@@ -330,30 +330,31 @@
             </a>
           </div>
 
-          <ol class="grid grid-cols-1 gap-x-5 gap-y-10 min-[480px]:grid-cols-2 lg:flex lg:items-stretch lg:gap-0">
+          <ol id="howSteps" data-stagger class="relative grid grid-cols-1 gap-x-5 gap-y-10 min-[480px]:grid-cols-2 lg:flex lg:items-stretch lg:gap-0">
+            <li aria-hidden="true" class="how-line"><span></span></li>
             <li class="reveal relative flex-1 rounded-2xl border-b-4 border-brand-navy bg-white px-4 pb-7 pt-11 text-center shadow-[0_18px_40px_-26px_rgba(36,26,21,.35)] lg:px-3.5">
-              <span class="absolute -top-5 left-1/2 grid h-10 w-10 -translate-x-1/2 place-items-center rounded-full bg-brand-navy font-display text-[17px] font-semibold text-white ring-4 ring-cream">1</span>
+              <span style="z-index:2" class="how-num absolute -top-5 left-1/2 grid h-10 w-10 -translate-x-1/2 place-items-center rounded-full bg-brand-navy font-display text-[17px] font-semibold text-white ring-4 ring-cream">1</span>
               <span class="relative mx-auto grid h-[68px] w-[68px] place-items-center rounded-full bg-brand-navySoft text-brand-navy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-user-round h-7 w-7"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 0 0-16 0"></path></svg><span class="absolute -bottom-0.5 -right-1 grid h-[18px] w-[18px] place-items-center rounded-full bg-brand-cta text-white ring-2 ring-brand-navySoft"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-plus h-3 w-3"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></span></span>
               <h3 class="mt-5 font-display text-[16px] font-semibold leading-snug text-brand-navy">{{ home.how_step_1_title }}</h3>
               <p class="mx-auto mt-2.5 max-w-[220px] text-[13px] leading-relaxed text-ink-muted">{{ home.how_step_1_text }}</p>
             </li>
             <li aria-hidden="true" class="hidden shrink-0 items-center lg:flex"><span class="relative z-10 -mx-3 grid h-9 w-9 place-items-center rounded-full bg-brand-navySoft text-brand-navy ring-4 ring-cream"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-arrow-right h-4 w-4"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span></li>
-            <li class="reveal relative flex-1 rounded-2xl border-b-4 border-brand-orange bg-white px-4 pb-7 pt-11 text-center shadow-[0_18px_40px_-26px_rgba(36,26,21,.35)] lg:px-3.5" style="transition-delay:.06s">
-              <span class="absolute -top-5 left-1/2 grid h-10 w-10 -translate-x-1/2 place-items-center rounded-full bg-brand-navy font-display text-[17px] font-semibold text-white ring-4 ring-cream">2</span>
+            <li class="reveal relative flex-1 rounded-2xl border-b-4 border-brand-orange bg-white px-4 pb-7 pt-11 text-center shadow-[0_18px_40px_-26px_rgba(36,26,21,.35)] lg:px-3.5">
+              <span style="z-index:2" class="how-num absolute -top-5 left-1/2 grid h-10 w-10 -translate-x-1/2 place-items-center rounded-full bg-brand-navy font-display text-[17px] font-semibold text-white ring-4 ring-cream">2</span>
               <span class="relative mx-auto grid h-[68px] w-[68px] place-items-center rounded-full bg-brand-navySoft text-brand-navy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-clipboard-list h-7 w-7"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4"></path><path d="M12 16h4"></path><path d="M8 11h.01"></path><path d="M8 16h.01"></path></svg><span class="absolute -bottom-0.5 -right-1 grid h-[18px] w-[18px] place-items-center rounded-full bg-brand-cta text-white ring-2 ring-brand-navySoft"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-check h-3 w-3"><path d="M20 6 9 17l-5-5"></path></svg></span></span>
               <h3 class="mt-5 font-display text-[16px] font-semibold leading-snug text-brand-navy">{{ home.how_step_2_title }}</h3>
               <p class="mx-auto mt-2.5 max-w-[220px] text-[13px] leading-relaxed text-ink-muted">{{ home.how_step_2_text }}</p>
             </li>
             <li aria-hidden="true" class="hidden shrink-0 items-center lg:flex"><span class="relative z-10 -mx-3 grid h-9 w-9 place-items-center rounded-full bg-brand-navySoft text-brand-navy ring-4 ring-cream"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-arrow-right h-4 w-4"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span></li>
-            <li class="reveal relative flex-1 rounded-2xl border-b-4 border-brand-navy bg-white px-4 pb-7 pt-11 text-center shadow-[0_18px_40px_-26px_rgba(36,26,21,.35)] lg:px-3.5" style="transition-delay:.12s">
-              <span class="absolute -top-5 left-1/2 grid h-10 w-10 -translate-x-1/2 place-items-center rounded-full bg-brand-navy font-display text-[17px] font-semibold text-white ring-4 ring-cream">3</span>
+            <li class="reveal relative flex-1 rounded-2xl border-b-4 border-brand-navy bg-white px-4 pb-7 pt-11 text-center shadow-[0_18px_40px_-26px_rgba(36,26,21,.35)] lg:px-3.5">
+              <span style="z-index:2" class="how-num absolute -top-5 left-1/2 grid h-10 w-10 -translate-x-1/2 place-items-center rounded-full bg-brand-navy font-display text-[17px] font-semibold text-white ring-4 ring-cream">3</span>
               <span class="relative mx-auto grid h-[68px] w-[68px] place-items-center rounded-full bg-brand-navySoft text-brand-navy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-headset h-7 w-7"><path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"></path><path d="M21 16v2a4 4 0 0 1-4 4h-5"></path></svg></span>
               <h3 class="mt-5 font-display text-[16px] font-semibold leading-snug text-brand-navy">{{ home.how_step_3_title }}</h3>
               <p class="mx-auto mt-2.5 max-w-[220px] text-[13px] leading-relaxed text-ink-muted">{{ home.how_step_3_text }}</p>
             </li>
             <li aria-hidden="true" class="hidden shrink-0 items-center lg:flex"><span class="relative z-10 -mx-3 grid h-9 w-9 place-items-center rounded-full bg-brand-navySoft text-brand-navy ring-4 ring-cream"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-arrow-right h-4 w-4"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span></li>
-            <li class="reveal relative flex-1 rounded-2xl border-b-4 border-brand-orange bg-white px-4 pb-7 pt-11 text-center shadow-[0_18px_40px_-26px_rgba(36,26,21,.35)] lg:px-3.5" style="transition-delay:.18s">
-              <span class="absolute -top-5 left-1/2 grid h-10 w-10 -translate-x-1/2 place-items-center rounded-full bg-brand-cta font-display text-[17px] font-semibold text-white ring-4 ring-cream">4</span>
+            <li class="reveal relative flex-1 rounded-2xl border-b-4 border-brand-orange bg-white px-4 pb-7 pt-11 text-center shadow-[0_18px_40px_-26px_rgba(36,26,21,.35)] lg:px-3.5">
+              <span style="z-index:2" class="how-num absolute -top-5 left-1/2 grid h-10 w-10 -translate-x-1/2 place-items-center rounded-full bg-brand-cta font-display text-[17px] font-semibold text-white ring-4 ring-cream">4</span>
               <span class="relative mx-auto grid h-[68px] w-[68px] place-items-center rounded-full bg-pill-orangeBg text-brand-orange"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-circle-check h-8 w-8"><circle cx="12" cy="12" r="10"></circle><path d="m16 9-5.5 5.5L8 12"></path></svg></span>
               <h3 class="mt-5 font-display text-[16px] font-semibold leading-snug text-brand-navy">{{ home.how_step_4_title }}</h3>
               <p class="mx-auto mt-2.5 max-w-[220px] text-[13px] leading-relaxed text-ink-muted">{{ home.how_step_4_text }}</p>
@@ -391,7 +392,7 @@
           </div>
         </div>
 
-        <div class="mt-12 grid items-stretch gap-5 lg:grid-cols-3">
+        <div data-stagger class="mt-12 grid items-stretch gap-5 lg:grid-cols-3">
           <!-- Starter -->
           <article class="reveal flex flex-col rounded-2xl border border-cream-line bg-white p-6 transition hover:-translate-y-1 hover:shadow-[0_24px_50px_-30px_rgba(51,57,127,.45)]">
             <div class="flex items-center gap-4">
@@ -463,23 +464,23 @@
           </div>
           <p class="mt-6 inline-flex items-center gap-3 rounded-full bg-cocoa-deep px-5 py-2.5 font-display text-[15px] font-semibold text-white"><span class="h-2 w-2 rounded-full bg-brand-orange"></span>{{ home.about_tagline }}</p>
         </div>
-        <ul class="grid gap-4 sm:grid-cols-2">
+        <ul data-stagger class="grid gap-4 sm:grid-cols-2">
           <li class="reveal rounded-xl border border-cream-line bg-white p-5">
             <span class="grid h-10 w-10 place-items-center rounded-lg bg-pill-navyBg text-brand-navy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-user-check h-[18px] w-[18px]"><path d="m16 11 2 2 4-4"></path><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg></span>
             <h3 class="mt-4 font-display text-[15.5px] font-semibold">{{ home.about_point_1_title }}</h3>
             <p class="mt-2 text-[13.5px] leading-relaxed text-ink-muted">{{ home.about_point_1_text }}</p>
           </li>
-          <li class="reveal rounded-xl border border-cream-line bg-white p-5" style="transition-delay:0.06s">
+          <li class="reveal rounded-xl border border-cream-line bg-white p-5">
             <span class="grid h-10 w-10 place-items-center rounded-lg bg-pill-navyBg text-brand-navy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-wallet h-[18px] w-[18px]"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg></span>
             <h3 class="mt-4 font-display text-[15.5px] font-semibold">{{ home.about_point_2_title }}</h3>
             <p class="mt-2 text-[13.5px] leading-relaxed text-ink-muted">{{ home.about_point_2_text }}</p>
           </li>
-          <li class="reveal rounded-xl border border-cream-line bg-white p-5" style="transition-delay:0.12s">
+          <li class="reveal rounded-xl border border-cream-line bg-white p-5">
             <span class="grid h-10 w-10 place-items-center rounded-lg bg-pill-navyBg text-brand-navy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-layout-list h-[18px] w-[18px]"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect><path d="M14 4h7"></path><path d="M14 9h7"></path><path d="M14 15h7"></path><path d="M14 20h7"></path></svg></span>
             <h3 class="mt-4 font-display text-[15.5px] font-semibold">{{ home.about_point_3_title }}</h3>
             <p class="mt-2 text-[13.5px] leading-relaxed text-ink-muted">{{ home.about_point_3_text }}</p>
           </li>
-          <li class="reveal rounded-xl border border-cream-line bg-white p-5" style="transition-delay:0.18s">
+          <li class="reveal rounded-xl border border-cream-line bg-white p-5">
             <span class="grid h-10 w-10 place-items-center rounded-lg bg-pill-navyBg text-brand-navy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-shield-check h-[18px] w-[18px]"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg></span>
             <h3 class="mt-4 font-display text-[15.5px] font-semibold">{{ home.about_point_4_title }}</h3>
             <p class="mt-2 text-[13.5px] leading-relaxed text-ink-muted">{{ home.about_point_4_text }}</p>
