@@ -1,8 +1,0 @@
-{% load website %}{% social_profiles as profiles %}{% if profiles %}
-<div class="flex flex-wrap items-center gap-2">
-  <span class="text-[12px] font-medium uppercase tracking-[0.14em] text-white/60">Follow us</span>
-  <ul class="flex flex-wrap gap-2" aria-label="banda on social media">
-    {% for p in profiles %}<li><a href="{{ p.url }}" target="_blank" rel="me noopener" class="inline-flex rounded-full border border-white/20 px-3 py-1.5 text-[13px] font-medium text-white/85 transition-colors hover:border-brand-lavender hover:text-brand-lavender">{{ p.name }}<span class="sr-only"> (opens in a new tab)</span></a></li>{% endfor %}
-  </ul>
-</div>
-{% endif %}

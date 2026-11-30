@@ -535,38 +535,6 @@
   </main>
 
   <!-- ===================== FOOTER ===================== -->
-  <footer class="bg-cocoa-deep text-white">
-    <div class="mx-auto max-w-site px-5 lg:px-0">
-      <div class="flex flex-col gap-8 py-10 lg:flex-row lg:items-center lg:justify-between">
-        <a href="#top" class="logo logo--light" aria-label="banda, B and A Essentials, home">
-          <span class="logo-word" aria-hidden="true"><span class="logo-b">b<i class="logo-dot"></i></span>anda</span>
-          <span class="logo-tag" aria-hidden="true">B<span class="amp">&amp;</span>A ESSENTIALS</span>
-        </a>
-        <nav aria-label="Footer">
-          <ul class="flex flex-wrap gap-x-6 gap-y-3 text-[14px] font-medium text-white/85">
-            <li><a href="#top" class="transition-colors hover:text-brand-lavender">Home</a></li>
-            <li><a href="#services" class="transition-colors hover:text-brand-lavender">Services</a></li>
-            <li><a href="{% url 'public-services' %}" class="transition-colors hover:text-brand-lavender">Service catalogue</a></li>
-            <li><a href="#how" class="transition-colors hover:text-brand-lavender">How It Works</a></li>
-            <li><a href="#pricing" class="transition-colors hover:text-brand-lavender">Pricing</a></li>
-            <li><a href="#about" class="transition-colors hover:text-brand-lavender">About Us</a></li>
-            <li><a href="#faqs" class="transition-colors hover:text-brand-lavender">FAQs</a></li>
-          </ul>
-        </nav>
-      </div>
-      {% include "banda/public/_social.html" %}
-      <div class="mt-6 flex flex-col gap-2 border-t border-white/10 py-6 text-[13px] text-white/70 sm:flex-row sm:justify-between">
-        <p>© {% now "Y" %} B &amp; A Essentials. All rights reserved.</p>
-        <ul class="flex flex-wrap gap-x-5 gap-y-2">
-          <li><a href="{% url 'contact' %}" class="hover:text-white">Contact</a></li>
-          {% for item in site_pages %}<li><a href="{% url 'website-page' slug=item.slug %}" class="hover:text-white">{{ item.published_revision.title }}</a></li>{% endfor %}
-          <li><a href="{% url 'terms' %}" class="hover:text-white">Terms</a></li>
-          <li><a href="{% url 'privacy' %}" class="hover:text-white">Privacy</a></li>
-          <li><a href="{% url 'cookies' %}" class="hover:text-white">Cookies</a></li>
-          <li><button type="button" data-cookie-settings class="hover:text-white">Cookie settings</button></li>
-        </ul>
-      </div>
-    </div>
-  </footer>
+  {% include "banda/public/_footer.html" with hide_cta=True %}
 
   

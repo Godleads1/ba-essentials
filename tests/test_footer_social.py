@@ -27,7 +27,7 @@ def test_known_networks_only_in_a_fixed_order(settings):
 def test_footers_show_the_profiles(settings, path):
     settings.SEO_SAME_AS = LINKS
     page = Client().get(path).content.decode()
-    assert "Follow us" in page
+    assert "banda on social media" in page
     for url in LINKS[:4]:
         assert f'href="{url}" target="_blank" rel="me noopener"' in page
     assert 'href="https://www.google.com/search?kgmid' not in page   # structured data only, not a footer link
@@ -35,4 +35,4 @@ def test_footers_show_the_profiles(settings, path):
 
 def test_nothing_shows_without_profiles(settings):
     settings.SEO_SAME_AS = []
-    assert "Follow us" not in Client().get("/").content.decode()
+    assert "banda on social media" not in Client().get("/").content.decode()
