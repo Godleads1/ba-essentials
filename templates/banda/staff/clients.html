@@ -3,6 +3,21 @@
 {% block page_title %}Clients{% endblock %}
 {% block content %}
   <p class="max-w-3xl text-sm text-ink-muted">Dedicated clients are promised a named account manager. They see that person on their dashboard, and new support tickets from the business go to them first.{% if not can_manage %} Operations or an Admin can name one.{% endif %}</p>
+  <form method="get" class="flex flex-wrap items-center gap-2" role="search" aria-label="Find a client">
+    <input type="search" name="q" value="{{ query }}" maxlength="100" aria-label="Search clients" placeholder="Business, person, email or phone" class="w-64 rounded-xl border border-cream-line bg-white px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-navy focus:ring-2 focus:ring-brand-navySoft">
+    <select name="plan" aria-label="Plan" class="rounded-xl border border-cream-line bg-white px-3 py-2.5 text-sm shadow-sm">
+      <option value="">All plans</option>
+      {% for value, label in plans %}<option value="{{ value }}" {% if value == plan %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <select name="show" aria-label="Show" class="rounded-xl border border-cream-line bg-white px-3 py-2.5 text-sm shadow-sm">
+      <option value="">All clients</option>
+      {% for value, label in shows %}<option value="{{ value }}" {% if value == show %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button class="btn-outline btn-sm" type="submit">Filter</button>
+    {% if filtered %}<a class="btn-ghost btn-sm" href="{% url 'staff-clients' %}">Clear</a>{% endif %}
+  </form>
+  <p class="text-sm text-ink-muted" aria-live="polite">{{ page.paginator.count }} client{{ page.paginator.count|pluralize }}{% if filtered %} found{% endif %}{% if page.has_other_pages %} &middot; showing {{ page.start_index }}&ndash;{{ page.end_index }}{% endif %}</p>
+
   <div class="panel">
     <div class="table-wrap">
       <table class="data-table">
@@ -16,6 +31,7 @@
               <td>
                 {% if can_manage %}
                   <form method="post" action="{% url 'staff-client-account-manager' organization_id=organization.pk %}" class="flex items-center gap-2">{% csrf_token %}
+                    <input type="hidden" name="return_query" value="{{ return_query }}">
                     <label class="sr-only" for="am-{{ organization.pk }}">Account manager for {{ organization.name }}</label>
                     <select id="am-{{ organization.pk }}" name="manager" class="max-w-[12rem] rounded-lg border border-cream-line bg-white px-2 py-1.5 text-sm">
                       <option value="">None</option>
@@ -33,10 +49,17 @@
               <td class="whitespace-nowrap text-ink-muted">{{ organization.created_at|date:"j M Y" }}</td>
             </tr>
           {% empty %}
-            <tr><td colspan="7" class="px-5 py-10 text-center text-sm text-ink-muted">No client organizations yet.</td></tr>
+            <tr><td colspan="7" class="px-5 py-10 text-center text-sm text-ink-muted">{% if filtered %}No clients match. Check the spelling, or <a class="font-semibold text-brand-navy" href="{% url 'staff-clients' %}">clear the search</a>.{% else %}No client organizations yet.{% endif %}</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
+    {% if page.has_other_pages %}
+      <nav class="flex items-center justify-between border-t border-cream-line px-4 py-3 text-sm" aria-label="Client pages">
+        {% if page.has_previous %}<a class="btn-ghost btn-sm" href="?{{ page_query }}page={{ page.previous_page_number }}">&larr; Previous</a>{% else %}<span></span>{% endif %}
+        <span class="text-ink-soft">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a class="btn-ghost btn-sm" href="?{{ page_query }}page={{ page.next_page_number }}">Next &rarr;</a>{% else %}<span></span>{% endif %}
+      </nav>
+    {% endif %}
   </div>
 {% endblock %}
