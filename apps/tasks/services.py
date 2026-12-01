@@ -119,6 +119,10 @@ def create_request(
             action="task.held_for_renewal", actor=user, organization_id=organization.pk,
             resource_type="task", resource_id=str(task.pk),
         )
+
+    from . import staff_alerts
+
+    staff_alerts.new_request(task)
     return task
 
 
