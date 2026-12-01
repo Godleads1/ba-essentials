@@ -48,6 +48,8 @@ class Organization(TimeStampedModel):
         related_name="managed_organizations",
     )
     account_manager_since = models.DateTimeField(null=True, blank=True)
+    # When this business joined the Founders Pilot (apps/billing/pilot.py); kept after it ends.
+    founders_pilot_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["name"]

@@ -8,7 +8,7 @@
           <h1 class="font-display text-[22px] font-semibold leading-tight tracking-[-0.01em] sm:text-[24px]">Plan &amp; Usage</h1>
           <p class="mt-0.5 text-[14px] text-ink-muted">{% if subscription %}How much of your plan you've used this period, and what's left.{% elif paused %}Your account is paused until the renewal is paid.{% else %}Choose a plan, or keep paying for each request on its own.{% endif %}</p>
         </div>
-        {% if subscription and upgrades %}<a href="#upgrade" class="btn-outline max-sm:w-full">Move to a bigger plan</a>{% elif not subscription and not paused and plans %}<a href="#choose" class="btn-next max-sm:w-full">Choose a plan</a>{% endif %}
+        {% if subscription and upgrades %}<a href="#upgrade" class="btn-outline max-sm:w-full">Move to a bigger plan</a>{% elif is_pilot and plans %}<a href="#choose" class="btn-next max-sm:w-full">Choose a plan</a>{% elif not subscription and not paused and plans %}<a href="#choose" class="btn-next max-sm:w-full">Choose a plan</a>{% endif %}
       </section>
 
       {% if subscription and subscription.grace_until and subscription.period_end < now %}
@@ -45,7 +45,7 @@
           <div class="tile">
             <p class="tile-label"><span class="stat-ic bg-pill-orangeBg text-brand-orangeDark">{% icon "scale" "h-5 w-5" %}</span>Legal reviews</p>
             <p class="tile-num">{{ legal_remaining }} <span class="text-[16px] font-medium text-ink-muted">left</span></p>
-            <p class="tile-sub">{{ subscription.plan.legal_review_label|capfirst }}{% if legal_window_start %}, counted from {{ legal_window_start|date:"j M" }}{% endif %}</p>
+            <p class="tile-sub">{% if is_pilot %}Not included in the pilot: each review is paid for separately{% else %}{{ subscription.plan.legal_review_label|capfirst }}{% if legal_window_start %}, counted from {{ legal_window_start|date:"j M" }}{% endif %}{% endif %}</p>
           </div>
         </section>
       {% endif %}
@@ -61,10 +61,14 @@
                 <p class="mt-2 text-[12.5px] text-ink-muted">Your new period starts the day you pay.</p>
               {% elif not can_buy %}<p class="mt-3 text-[12.5px] text-ink-muted">Only the business owner can pay the renewal.</p>{% elif not payments_enabled %}<p class="mt-3 text-[12.5px] text-ink-muted">Card payment isn't open yet. Contact support to pay your renewal.</p>{% endif %}
             </section>
-          {% elif not subscription %}
+          {% elif not subscription or is_pilot %}
             <section id="choose" class="panel scroll-mt-24 p-5 sm:p-6" aria-labelledby="chT">
               <h2 id="chT" class="font-display text-[17px] font-semibold">Choose a plan</h2>
-              <p class="mt-0.5 text-[13px] text-ink-muted">You don't have a plan. Each request is quoted and invoiced on its own until you choose one.</p>
+              {% if is_pilot %}
+                <p class="mt-0.5 text-[13px] text-ink-muted">You're on the free Founders Pilot until {{ subscription.period_end|date:"j M Y" }}. Choose a plan to get more tasks or more services: your paid plan starts the day you pay and replaces the pilot.</p>
+              {% else %}
+                <p class="mt-0.5 text-[13px] text-ink-muted">You don't have a plan. Each request is quoted and invoiced on its own until you choose one.</p>
+              {% endif %}
               {% if rate_error %}<p class="mt-3 rounded-2xl bg-pill-orangeBg px-4 py-3 text-[13.5px] text-brand-orangeDark">{{ rate_error }}</p>{% endif %}
               {% if plans %}
                 <p class="mt-3 text-[12.5px] text-ink-muted">{% if region == "ng" %}Prices in Naira for businesses in Nigeria.{% elif region == "africa" %}Prices in US dollars: the Nigeria price plus a small conversion amount, at today's rate.{% else %}Prices in US dollars. A US or UK reviewer is included where a document needs one.{% endif %}{% if yearly_saving %} Pay yearly: {{ yearly_saving|lower }}.{% endif %}</p>
@@ -180,7 +184,7 @@
               <dl class="mt-3 grid grid-cols-[100px_minmax(0,1fr)] gap-y-2.5 text-[13.5px]">
                 <dt class="text-ink-muted">Plan</dt><dd class="font-medium">{{ subscription.plan.name }}</dd>
                 <dt class="text-ink-muted">Includes</dt><dd class="font-medium">{{ subscription.plan.monthly_task_allowance }} tasks a period, {{ subscription.plan.legal_review_label }}</dd>
-                <dt class="text-ink-muted">Billed</dt><dd class="font-medium">{% if subscription.interval == "year" %}Yearly{% else %}Monthly{% endif %}</dd>
+                <dt class="text-ink-muted">Billed</dt><dd class="font-medium">{% if is_pilot %}Free (Founders Pilot){% elif subscription.interval == "year" %}Yearly{% else %}Monthly{% endif %}</dd>
                 <dt class="text-ink-muted">Period</dt><dd class="font-medium">{{ subscription.period_start|date:"j M Y" }} – {{ subscription.period_end|date:"j M Y" }}</dd>
               </dl>
               <a href="{% url 'billing-home' %}" class="btn-outline mt-4 w-full py-2 text-[13px]">Billing and invoices</a>
@@ -192,6 +196,8 @@
                 {% if subscription.cancel_at_period_end %}
                   <p class="text-ink-muted">You've told us you won't renew. Your plan stays active until {{ subscription.period_end|date:"j M Y" }}, and we won't send renewal reminders.</p>
                   {% if can_buy %}<form method="post" action="{% url 'plan-resume' %}">{% csrf_token %}<button type="submit" class="btn-next py-2 text-[13px]">I'll renew after all</button></form>{% endif %}
+                {% elif is_pilot %}
+                  <p class="text-ink-muted">Your free Founders Pilot runs until <span class="font-semibold text-ink">{{ subscription.period_end|date:"j M Y" }}</span>. It isn't renewed and nothing is charged. Quoted work, work beyond your 3 tasks and third-party fees are paid separately.</p>
                 {% elif not subscription.grace_until or subscription.period_end >= now %}
                   <p class="text-ink-muted">Your plan runs until <span class="font-semibold text-ink">{{ subscription.period_end|date:"j M Y" }}</span>. It doesn't renew by itself: {% if renewal_invoice %}pay{% else %}on {{ reminder_on|date:"j M" }} we send you a link to pay{% endif %}{% if renewal_price %} <span class="font-semibold text-ink">{{ renewal_price.amount_minor|money_minor:renewal_price.currency }}</span>{% endif %} for the next {% if subscription.interval == "year" %}year{% else %}month{% endif %}{% if subscription.next_plan %} on the {{ subscription.next_plan.name }} plan{% endif %}. If it isn't paid by {{ pause_on|date:"j M Y" }}, your account is paused until you pay.</p>
                   {% if renewal_invoice and can_buy and payments_enabled %}<form method="post" action="{% url 'invoice-checkout' invoice_id=renewal_invoice.pk %}">{% csrf_token %}<button type="submit" class="btn-next py-2 text-[13px]">Renew now: {{ renewal_invoice.amount_minor|money_minor:renewal_invoice.currency }}</button></form>{% endif %}

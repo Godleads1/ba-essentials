@@ -28,6 +28,7 @@ from apps.audit import services as audit_service
 from apps.core.dates import local
 from apps.core.exceptions import PermissionFailure, ValidationFailure
 
+from . import pilot
 from .models import (
     BillingInterval,
     Invoice,
@@ -303,6 +304,33 @@ def run(now=None) -> dict:
     return counts
 
 
+def _step_pilot(sub: Subscription, now, counts: dict) -> None:
+    """The Founders Pilot is never renewed: one reminder, then it ends on its last day."""
+    if now >= sub.period_end:
+        updated = Subscription.objects.filter(pk=sub.pk, status=SubscriptionStatus.ACTIVE).update(
+            status=SubscriptionStatus.CANCELLED, updated_at=now)
+        if updated:
+            _audit("billing.pilot_ended", None, sub)
+            _tell_owners(sub, "Your Founders Pilot has ended", (
+                "Your Founders Pilot has ended. Thank you for being one of our first founders. "
+                "Your account, records and deliverables stay as they are, and requests already "
+                "accepted carry on. To get tasks included again, choose a plan: "
+                f"{_plan_link()}\n\nWithout a plan you can still send requests in the basic "
+                "services, and we quote each one before work begins."))
+            counts["ended"] += 1
+        return
+    if now >= sub.period_end - REMINDER_LEAD and sub.reminder_sent_for != sub.period_end:
+        _tell_owners(sub, f"Your Founders Pilot ends on {local(sub.period_end):%-d %b %Y}", (
+            f"Your free Founders Pilot ends on {local(sub.period_end):%-d %b %Y}. It isn't renewed and "
+            "nothing will be charged. To keep getting tasks included, choose Starter, Growth or "
+            f"Dedicated before then: {_plan_link()}\n\nYour paid plan starts the day you pay. "
+            "We never ask for card details, codes or passwords by message."))
+        Subscription.objects.filter(pk=sub.pk).update(reminder_sent_for=sub.period_end, updated_at=now)
+        sub.reminder_sent_for = sub.period_end
+        _audit("billing.pilot_reminded", None, sub)
+        counts["reminded"] += 1
+
+
 def _step(sub: Subscription, now, counts: dict) -> None:
     if sub.status == SubscriptionStatus.PAST_DUE:
         if sub.paused_at and now >= sub.paused_at + END_AFTER_PAUSE:
@@ -320,6 +348,10 @@ def _step(sub: Subscription, now, counts: dict) -> None:
                     "unpaid renewal; any accepted quote or third-party fee you owe is still due. "
                     f"To start again, choose a plan: {_plan_link()}"))
                 counts["ended"] += 1
+        return
+
+    if pilot.is_pilot(sub):
+        _step_pilot(sub, now, counts)
         return
 
     # Cancelled: no reminders; the plan ends with the paid period.

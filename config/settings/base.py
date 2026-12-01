@@ -269,6 +269,13 @@ CHECKOUT_STARTS_PER_ACCOUNT_PER_HOUR = env_int("CHECKOUT_STARTS_PER_ACCOUNT_PER_
 CHECKOUT_STARTS_PER_IP_PER_HOUR = env_int("CHECKOUT_STARTS_PER_IP_PER_HOUR", 30)
 # Emergency switch: SIGNUPS_PAUSED=true stops new client accounts (existing clients still sign in).
 SIGNUPS_PAUSED = env_bool("SIGNUPS_PAUSED", False)
+# Founders Pilot: while it is open, each new business gets the free Founders Pilot
+# plan (3 Starter tasks for 28 days) until the places run out. Dates are Lagos calendar days,
+# YYYY-MM-DD; leave FOUNDERS_PILOT_OPENS empty to keep the pilot off.
+FOUNDERS_PILOT_OPENS = env("FOUNDERS_PILOT_OPENS", "")
+FOUNDERS_PILOT_CLOSES = env("FOUNDERS_PILOT_CLOSES", "")
+FOUNDERS_PILOT_PLACES = env_int("FOUNDERS_PILOT_PLACES", 30)
+FOUNDERS_PILOT_DAYS = env_int("FOUNDERS_PILOT_DAYS", 28)
 PAYSTACK_SECRET_KEY = env("PAYSTACK_SECRET_KEY", "")
 PAYSTACK_PUBLIC_KEY = env("PAYSTACK_PUBLIC_KEY", "")
 PAYSTACK_WEBHOOK_SECRET = env("PAYSTACK_WEBHOOK_SECRET", "")

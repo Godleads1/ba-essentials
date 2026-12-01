@@ -16,6 +16,7 @@
     <button class="btn-outline btn-sm" type="submit">Filter</button>
     {% if filtered %}<a class="btn-ghost btn-sm" href="{% url 'staff-clients' %}">Clear</a>{% endif %}
   </form>
+  {% if pilot %}<p class="rounded-xl border border-cream-line bg-white px-4 py-3 text-sm"><span class="font-semibold text-ink">Founders Pilot:</span> {{ pilot.used }} of {{ pilot.places }} places used · {% if pilot.open %}open now for new sign-ups{% elif not pilot.started %}opens {{ pilot.opens|date:"j M Y" }}{% else %}closed to new sign-ups{% endif %}{% if pilot.used %} · <a class="font-semibold text-brand-navy" href="?show=pilot">See pilot businesses</a>{% endif %}</p>{% endif %}
   <p class="text-sm text-ink-muted" aria-live="polite">{{ page.paginator.count }} client{{ page.paginator.count|pluralize }}{% if filtered %} found{% endif %}{% if page.has_other_pages %} &middot; showing {{ page.start_index }}&ndash;{{ page.end_index }}{% endif %}</p>
 
   <div class="panel">

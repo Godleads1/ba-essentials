@@ -28,7 +28,7 @@ def active_subscription(organization) -> Subscription | None:
 
 def plan_for_rank(rank: int) -> Plan | None:
     """The smallest active plan that reaches ``rank``, to name in messages."""
-    return Plan.objects.filter(is_active=True, rank__gte=rank).order_by("rank", "price_minor").first()
+    return Plan.objects.filter(is_active=True, rank__gte=rank, price_minor__gt=0).order_by("rank", "price_minor").first()
 
 
 def category_allowed(organization, category) -> bool:
