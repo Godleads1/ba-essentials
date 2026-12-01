@@ -230,7 +230,10 @@ class CounsellingSettings(models.Model):
     prayer_when = models.CharField(
         max_length=120, blank=True, help_text="Optional. E.g. Every Monday, 7:00–8:00am (WAT)."
     )
-    emergency_number = models.CharField(max_length=16, default="112", help_text="Shown as 'In an emergency, call …'.")
+    emergency_number = models.CharField(
+        max_length=16, blank=True, default="",
+        help_text="Optional. When added, shown as 'In an emergency, call …', e.g. 112. Empty hides the line.",
+    )
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"

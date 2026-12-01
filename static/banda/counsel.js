@@ -16,7 +16,7 @@
     hours: '',            // when counsellors are available, e.g. 'Online 10am–4pm (WAT)'
     prayerLink: '',       // the free conference call link
     prayerWhen: '',       // e.g. 'Every Monday, 7:00–8:00am (WAT)'
-    emergency: '112',
+    emergency: '',        // optional, e.g. '112'
   }, readConfig());
   if (!C.enabled) return;
 
@@ -67,7 +67,7 @@
             : `<span class="bc-soon">${C.prayerWhen ? 'Call link coming soon' : 'Day, time and call link coming soon'}</span>`}
         </section>
 
-        <p class="bc-foot">In an emergency, call <b>${esc(C.emergency)}</b>.</p>
+        ${C.emergency ? `<p class="bc-foot">In an emergency, call <b>${esc(C.emergency)}</b>.</p>` : ''}
       </div>
       <button type="button" class="bc-help-btn" id="bcHelpBtn" aria-expanded="false" aria-controls="bcHelpPanel" title="${esc(C.label)}">${icon(HEART, 'bc-ic')}<span class="bc-help-label">${esc(C.label)}</span></button>`;
     document.body.appendChild(root);
