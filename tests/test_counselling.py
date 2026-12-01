@@ -38,8 +38,10 @@ def test_it_can_be_switched_off_and_changed(client, owner):
     s.prayer_link = "https://meet.example.com/banda-prayer"
     s.prayer_when = "Every Monday, 7:00–8:00am (WAT)"
     s.counselling_phone = "+234 800 000 0000"
+    s.counselling_hours = "Online 10am–4pm (WAT)"
     s.save()
     cfg = _config(client.get("/app/").content.decode())
+    assert cfg["hours"] == "Online 10am–4pm (WAT)"
     assert cfg["prayerLink"].startswith("https://") and cfg["phone"] == "+234 800 000 0000"
     s.enabled = False
     s.save()

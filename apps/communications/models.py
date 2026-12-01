@@ -219,6 +219,10 @@ class CounsellingSettings(models.Model):
     counselling_phone = models.CharField(
         max_length=32, blank=True, help_text="Optional. When added, a Call button appears. E.g. +234 800 000 0000."
     )
+    counselling_hours = models.CharField(
+        max_length=120, blank=True,
+        help_text="Optional. When counsellors are available, e.g. Online 10am–4pm (WAT). Empty hides the line.",
+    )
     prayer_link = models.URLField(
         max_length=500, blank=True, validators=[_https_only],
         help_text="The free conference call link for the Business Prayer Hour (https://…). Empty shows 'coming soon'.",
@@ -247,5 +251,6 @@ class CounsellingSettings(models.Model):
     def as_widget_config(self) -> dict:
         return {
             "label": self.button_label, "email": self.counselling_email, "phone": self.counselling_phone,
+            "hours": self.counselling_hours,
             "prayerLink": self.prayer_link, "prayerWhen": self.prayer_when, "emergency": self.emergency_number,
         }
