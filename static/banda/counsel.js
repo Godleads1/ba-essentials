@@ -13,6 +13,7 @@
     label: 'Need Counselling?',
     email: 'counselingunit@bandaessentials.com',
     phone: '',            // added later, e.g. '+234 800 000 0000'
+    hours: '',            // when counsellors are available, e.g. 'Online 10am–4pm (WAT)'
     prayerLink: '',       // the free conference call link
     prayerWhen: '',       // e.g. 'Every Monday, 7:00–8:00am (WAT)'
     emergency: '112',
@@ -51,6 +52,7 @@
         <section class="bc-card" aria-labelledby="bcCounselT">
           <div class="bc-card-h"><span class="bc-card-ic bc-card-ic--navy">${icon(CHAT)}</span><h3 id="bcCounselT">Counselling</h3></div>
           <p>Talk privately with our counselling team. Write to us and we’ll get back to you.</p>
+          ${C.hours ? `<p class="bc-when">${esc(C.hours)}</p>` : ''}
           <div class="bc-addr"><span id="bcEmail">${esc(C.email).replace('@', '@<wbr>')}</span><button type="button" class="bc-mini" data-bc-copy aria-describedby="bcEmail">Copy</button></div>
           ${phone}
           <div class="bc-row"><a class="bc-go bc-go--navy" href="mailto:${esc(C.email)}?subject=${encodeURIComponent('Counselling request')}">Send an email</a></div>

@@ -45,6 +45,7 @@ class CounsellingSettingsAdmin(admin.ModelAdmin):
 
     fields = (
         "enabled", "button_label", "counselling_email", "counselling_phone",
+        "counselling_hours",
         "prayer_link", "prayer_when", "emergency_number", "updated_at", "updated_by",
     )
     readonly_fields = ("updated_at", "updated_by")
