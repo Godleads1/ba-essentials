@@ -77,7 +77,7 @@ def test_only_super_admins_can_change_it_and_changes_are_audited(db):
     c = login_client(boss)
     r = c.post("/admin/communications/counsellingsettings/1/change/", {
         "enabled": "on", "button_label": "Need Counselling?", "counselling_email": "counselingunit@bandaessentials.com",
-        "counselling_phone": "", "prayer_link": "https://meet.example.com/p", "prayer_when": "", "emergency_number": "112",
+        "counselling_phone": "", "prayer_link": "https://meet.example.com/p", "prayer_when": "", "emergency_number": "",
     })
     assert r.status_code in (200, 302)
     assert CounsellingSettings.current().prayer_link == "https://meet.example.com/p"
@@ -103,3 +103,12 @@ def test_billing_settings_changes_are_recorded_too(db):
     })
     event = AuditEvent.objects.get(action="billing.settings_changed")
     assert event.metadata["yearly_discount_pct"] == "15 → 20"
+
+
+def test_the_emergency_line_is_off_until_a_number_is_added(client, owner):
+    assert _config(client.get("/app/").content.decode())["emergency"] == ""
+    s = CounsellingSettings.current()
+    s.emergency_number = "112"
+    s.full_clean()
+    s.save()
+    assert _config(client.get("/app/").content.decode())["emergency"] == "112"
