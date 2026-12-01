@@ -117,7 +117,9 @@ def test_assigned_specialist_is_the_staff_notification_target(
     )
 
     assert Notification.objects.filter(user=specialist, task=submitted_task).exists()
-    assert not Notification.objects.filter(user=ops_user, task=submitted_task).exists()
+    # Operations were told about the new request when it arrived; the message itself goes to the specialist.
+    assert not Notification.objects.filter(user=ops_user, task=submitted_task).exclude(
+        title__startswith="New request").exists()
 
 
 def test_support_ticket_flow_is_tenant_scoped(
