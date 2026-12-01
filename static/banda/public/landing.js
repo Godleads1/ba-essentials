@@ -40,10 +40,42 @@
       e.target.querySelectorAll('.bar').forEach(b => b.style.width = b.dataset.w);
       reveal.unobserve(e.target);
     }), { threshold: 0.15 });
-    document.querySelectorAll('.reveal').forEach((el, i) => {
-      if (el.classList.contains('svc')) el.style.transitionDelay = (i % 5) * 0.06 + 's';
-      reveal.observe(el);
+    // Cards inside a [data-stagger] group arrive one after another.
+    document.querySelectorAll('[data-stagger]').forEach(group => {
+      group.querySelectorAll('.reveal').forEach((el, i) => { el.style.transitionDelay = Math.min(i * 0.09, 0.45) + 's'; });
     });
+    document.querySelectorAll('.reveal').forEach(el => reveal.observe(el));
+
+    // How it works: the track fills as the steps scroll up the screen, lighting each number in turn.
+    (function () {
+      const steps = document.getElementById('howSteps');
+      const line = steps && steps.querySelector('.how-line');
+      if (!line) return;
+      const nums = Array.from(steps.querySelectorAll('.how-num'));
+      const wide = matchMedia('(min-width: 1024px)');
+      const still = matchMedia('(prefers-reduced-motion: reduce)');
+      let queued = false;
+      function paint() {
+        queued = false;
+        if (!wide.matches) return;
+        let p = 1;
+        if (!still.matches) {
+          const top = steps.getBoundingClientRect().top, vh = innerHeight;
+          p = Math.max(0, Math.min(1, (vh * 0.85 - top) / (vh * 0.45)));
+        }
+        line.style.setProperty('--p', p.toFixed(3));
+        nums.forEach((n, i) => n.classList.toggle('lit', p >= i / (nums.length - 1) - 0.001));
+      }
+      function queue() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
+      let watching = false;
+      new IntersectionObserver(es => {
+        const on = es[0].isIntersecting;
+        if (on && !watching) { addEventListener('scroll', queue, { passive: true }); watching = true; queue(); }
+        if (!on && watching) { removeEventListener('scroll', queue); watching = false; }
+      }).observe(steps);
+      wide.addEventListener('change', queue);
+      paint();
+    })();
 
     // FAQ: opening one answer closes the others
     const faqs = document.querySelectorAll('#faqs details');
