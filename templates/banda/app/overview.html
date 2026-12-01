@@ -142,7 +142,7 @@
               {% if subscription.cancel_at_period_end %}<span class="chip-status bg-pill-orangeBg text-brand-orangeDark">Ends {{ subscription.period_end|date:"j M" }}</span>{% else %}<span class="chip-status bg-pill-greenBg text-pill-greenTx">Active</span>{% endif %}
             </div>
             <p class="relative mt-4 font-display text-[30px] font-semibold leading-none">{{ subscription.plan.name }}</p>
-            <p class="relative mt-2 text-[14px] text-white/75">{% if subscription.cancel_at_period_end %}Paid until {{ subscription.period_end|date:"j M Y" }}{% else %}Runs until {{ subscription.period_end|date:"j M Y" }}{% endif %}</p>
+            <p class="relative mt-2 text-[14px] text-white/75">{% if subscription.plan.slug == "founders-pilot" %}Free until {{ subscription.period_end|date:"j M Y" }}{% elif subscription.cancel_at_period_end %}Paid until {{ subscription.period_end|date:"j M Y" }}{% else %}Runs until {{ subscription.period_end|date:"j M Y" }}{% endif %}</p>
             {% if account_manager %}
               <p class="relative mt-4 text-[13.5px] text-white/75">Your account manager<span class="block font-display text-[17px] font-semibold text-white">{{ account_manager.full_name|default:"Your B&amp;A account manager" }}</span><a href="{% url 'support-new' %}" class="mt-1 inline-block font-semibold text-white underline underline-offset-2">Send them a message</a></p>
             {% elif manager_promised %}

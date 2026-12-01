@@ -62,6 +62,9 @@ def create_organization(user, name: str, country: str = "") -> Organization:
         resource_id=str(organization.pk),
         metadata={"country": country},
     )
+    from apps.billing import pilot
+
+    pilot.enrol(organization)  # Founders Pilot: only while it is open
     return organization
 
 

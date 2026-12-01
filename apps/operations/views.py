@@ -429,7 +429,8 @@ def cancel(request, task_id):
 
 CLIENTS_PER_PAGE = 50
 CLIENT_PLAN_FILTERS = {"none": "No current plan", "1": "Starter", "2": "Growth", "3": "Dedicated"}
-CLIENT_SHOW_FILTERS = {"open": "Has open requests", "needs-manager": "Dedicated without a manager"}
+CLIENT_SHOW_FILTERS = {"open": "Has open requests", "needs-manager": "Dedicated without a manager",
+                       "pilot": "Founders Pilot"}
 CLIENT_QUERY_KEYS = ("q", "plan", "show", "page")
 
 
@@ -478,6 +479,7 @@ def _clients_query_string(source) -> str:
 def clients(request):
     from django.core.paginator import Paginator
 
+    from apps.billing import pilot
     from apps.organizations import account_manager
 
     query = (request.GET.get("q") or "").strip()[:100]
@@ -498,6 +500,8 @@ def clients(request):
         organizations = organizations.filter(plan_rank=0 if plan == "none" else int(plan))
     if show == "open":
         organizations = organizations.filter(open_total__gt=0)
+    elif show == "pilot":
+        organizations = organizations.filter(founders_pilot_at__isnull=False)
     elif show == "needs-manager":
         organizations = organizations.filter(plan_rank__gte=account_manager.DEDICATED_RANK).filter(
             Q(account_manager__isnull=True) | Q(account_manager__is_active=False)
@@ -528,6 +532,7 @@ def clients(request):
         "return_query": _clients_query_string(request.GET),
         "can_manage": has_perm(request.user, CLIENT_MANAGE),
         "managers": list(account_manager.eligible_managers()) if has_perm(request.user, CLIENT_MANAGE) else [],
+        "pilot": pilot.summary(),
     })
 
 

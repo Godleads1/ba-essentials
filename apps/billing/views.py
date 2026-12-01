@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from apps.billing import plan_rules, pricing, renewals
+from apps.billing import pilot, plan_rules, pricing, renewals
 from apps.billing import services as billing
 from apps.billing.models import Invoice, PaymentAttempt, Plan, UsageLedger
 from apps.catalogue.models import ServiceCategory
@@ -75,7 +75,8 @@ def plan_home(request):
     region = request.organization.region
     plans = []
     rate_error = ""
-    if subscription is None:
+    on_pilot = pilot.is_pilot(subscription)
+    if subscription is None or on_pilot:  # the Founders Pilot is replaced by buying a plan
         rate = None
         for plan in Plan.objects.filter(is_active=True, price_minor__gt=0).order_by("rank", "price_minor"):
             try:
@@ -131,9 +132,10 @@ def plan_home(request):
             "saved_card": renewals.saved_card(request.organization.pk),
             "downgrades": (
                 Plan.objects.filter(is_active=True, price_minor__gt=0, rank__lt=subscription.plan.rank).order_by("rank")
-                if subscription else []
+                if subscription and not on_pilot else []
             ),
-            "renewal_price": _renewal_price(subscription),
+            "renewal_price": None if on_pilot else _renewal_price(subscription),
+            "is_pilot": on_pilot,
             "paused_ends": paused.paused_at + renewals.END_AFTER_PAUSE if paused and paused.paused_at else None,
             "reminder_on": subscription.period_end - renewals.REMINDER_LEAD if subscription else None,
             "pause_on": renewals.grace_end(subscription.period_end) if subscription else None,

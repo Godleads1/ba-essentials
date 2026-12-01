@@ -25,7 +25,7 @@ from apps.core.exceptions import (
 from apps.core.sequences import next_value
 from apps.quotes.models import Quote, QuoteStatus
 
-from . import fees, flutterwave, paystack, pricing
+from . import fees, flutterwave, paystack, pilot, pricing
 from .models import (
     COVERING_USAGE_KINDS,
     BillingInterval,
@@ -377,7 +377,8 @@ def start_plan_checkout(
         raise ValidationFailure("That plan isn't set up correctly.")
     if interval not in BillingInterval.values:
         raise ValidationFailure("Choose monthly or yearly.")
-    if active_subscription(organization) is not None:
+    current = active_subscription(organization)
+    if current is not None and not pilot.is_pilot(current):
         raise ValidationFailure("Your business already has an active plan.")
     # The business's country decides the price and currency, never the browser.
     price = pricing.plan_price(plan, organization.region, interval)
@@ -445,7 +446,7 @@ def upgrade_charge_minor(subscription: Subscription, target: Plan, now=None) -> 
 def upgrade_options(organization) -> list[tuple[Plan, int]]:
     """Bigger plans the business can move up to now, with today's charge for each."""
     subscription = active_subscription(organization)
-    if subscription is None:
+    if subscription is None or pilot.is_pilot(subscription):
         return []
     plans = Plan.objects.filter(
         is_active=True, rank__gt=subscription.plan.rank, currency=subscription.plan.currency
@@ -1006,6 +1007,7 @@ def _activate_subscription(invoice: Invoice) -> Subscription:
         start = subscription.period_end if (
             subscription.status == SubscriptionStatus.ACTIVE
             and (subscription.period_end > now or in_paid_time(subscription, now))
+            and not pilot.is_pilot_plan(subscription.plan_id)  # a paid plan replaces the pilot today
         ) else now
         if start < now and add_months(start, months) <= now:
             start = now
