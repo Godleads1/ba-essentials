@@ -31,7 +31,12 @@ def _staff_actor(user) -> bool:
 
 
 def _actor_name(user) -> str:
-    return (getattr(user, "full_name", "") or getattr(user, "email", ""))[:150]
+    """Kept on each message. A client without a name is "Client", never their email address:
+    specialists read these threads and don't need clients' contact details."""
+    name = (getattr(user, "full_name", "") or "").strip()
+    if name:
+        return name[:150]
+    return (getattr(user, "email", "") or "")[:150] if _staff_actor(user) else "Client"
 
 
 def _clean_body(body: str) -> str:

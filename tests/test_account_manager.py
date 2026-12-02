@@ -100,15 +100,19 @@ def test_setting_the_same_manager_twice_records_once(ops_user, organization, sup
 
 # ---------- what the client sees ----------
 
-def test_dedicated_client_sees_their_manager(client, organization, dedicated, ops_user, support_user):
+def test_dedicated_client_sees_they_have_a_manager_but_never_the_name(client, organization, dedicated, ops_user,
+                                                                       support_user):
     account_manager.set_account_manager(actor=ops_user, organization=organization, manager=support_user)
     page = client.get("/app/").content.decode()
-    assert "Your account manager" in page and "Ada Support" in page
+    assert "Your account manager" in page and "Your dedicated B&amp;A manager" in page
+    assert "Ada" not in page and support_user.email not in page
+    support = client.get("/app/support/new/").content.decode()
+    assert "goes straight to your account manager." in support and "Ada" not in support
 
 
 def test_dedicated_without_a_manager_is_told_one_is_coming(client, organization, dedicated):
     page = client.get("/app/").content.decode()
-    assert "naming your account manager" in page
+    assert "assigning your account manager" in page
 
 
 def test_a_manager_who_loses_access_disappears(client, organization, dedicated, ops_user, support_user):
@@ -116,7 +120,7 @@ def test_a_manager_who_loses_access_disappears(client, organization, dedicated, 
     support_user.is_active = False
     support_user.save(update_fields=["is_active"])
     page = client.get("/app/").content.decode()
-    assert "Ada Support" not in page and "naming your account manager" in page
+    assert "Ada Support" not in page and "assigning your account manager" in page
 
 
 def test_another_business_never_sees_the_manager(other_client, organization, dedicated, ops_user, support_user):

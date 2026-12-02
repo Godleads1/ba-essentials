@@ -93,7 +93,8 @@ def overview(request):
             "usage": dashboard.plan_usage(organization, subscription),
             "outstanding_count": outstanding.count(),
             "first_outstanding": outstanding.first(),
-            "account_manager": account_manager.manager_for(organization),
+            # Only whether there is one: clients never see staff names (no work around the company).
+            "account_manager": account_manager.manager_for(organization) is not None,
             "manager_promised": bool(subscription and subscription.plan.rank >= account_manager.DEDICATED_RANK),
             "has_summary": bool(subscription and subscription.plan.rank >= 2),
         },
