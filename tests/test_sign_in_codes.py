@@ -257,3 +257,56 @@ def test_pages_use_the_banda_design(db):
     for path in ("/login/", "/signup/", "/login/staff/", "/password-reset/"):
         body = Client().get(path).content.decode()
         assert "banda/app.css" in body and "logo-word" in body, path
+
+
+# ---------- sign-in with an email that has no account ----------
+
+def test_an_email_with_no_account_is_told_once_a_day(db, mailoutbox, settings):
+    settings.APP_BASE_URL = "https://bandaessentials.test"
+    codes.request_sign_in("New.Person@Example.test")
+    assert len(mailoutbox) == 1
+    sent = mailoutbox[0]
+    assert sent.to == ["new.person@example.test"] and sent.subject == codes.NO_ACCOUNT_SUBJECT
+    assert "https://bandaessentials.test/signup/" in sent.body
+    assert not re.search(r"\b\d{6}\b", sent.body)  # no code in it
+    codes.request_sign_in("new.person@example.test")
+    codes.request_sign_in("NEW.PERSON@example.test")
+    assert len(mailoutbox) == 1  # not again the same day
+    assert not VerificationChallenge.objects.exists()
+
+
+def test_the_screen_is_the_same_with_or_without_an_account(client_user, mailoutbox):
+    pages = []
+    for email in ("client@example.test", "nobody@example.test"):
+        c = Client()
+        r = c.post("/login/", {"identifier": email})
+        assert r.status_code == 302 and r["Location"] == "/login/code/"
+        pages.append(re.sub(r"<strong class=\"text-ink\">[^<]*</strong>|csrfmiddlewaretoken\" value=\"[^\"]*\"", "",
+                            c.get("/login/code/").content.decode()))
+    assert pages[0] == pages[1]
+    assert [m.subject for m in mailoutbox][-1] == codes.NO_ACCOUNT_SUBJECT
+
+
+def test_addresses_that_belong_to_an_account_never_get_the_no_account_email(db, mailoutbox):
+    make_user("staff@example.test", staff_role=StaffRole.OPERATIONS)
+    closed = make_user("closed@example.test")
+    User.objects.filter(pk=closed.pk).update(is_active=False)
+    codes.request_sign_in("staff@example.test")
+    codes.request_sign_in("closed@example.test")
+    assert mailoutbox == []
+
+
+def test_phone_numbers_with_no_account_get_nothing(db, mailoutbox, fake_termii):
+    codes.request_sign_in("+2348039999999", channel="sms")
+    assert mailoutbox == [] and fake_termii.sent == []
+
+
+def test_a_failed_no_account_email_gives_the_same_answer(db, monkeypatch, caplog):
+    def broken(*args, **kwargs):
+        raise OSError("mail server down")
+
+    monkeypatch.setattr("django.core.mail.send_mail", broken)
+    with caplog.at_level(logging.WARNING, logger="ba.accounts"):
+        pending = codes.request_sign_in("someone@example.test")
+    assert pending["uid"] == "" and "no_account_email_failed" in caplog.text
+    assert "someone@example.test" not in caplog.text
