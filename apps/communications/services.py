@@ -4,7 +4,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.accounts.models import StaffRole, User
-from apps.accounts.permissions import SUPPORT_HANDLE, has_perm
+from apps.accounts.permissions import MESSAGES_REVIEW, SUPPORT_HANDLE, has_perm
 from apps.audit import services as audit_service
 from apps.core.exceptions import PermissionFailure, ValidationFailure
 from apps.core.sequences import next_value
@@ -12,10 +12,12 @@ from apps.organizations.models import Membership, MembershipRole
 from apps.tasks.access import can_view_task
 from apps.tasks.models import TaskStatus
 
+from . import screening
 from .models import (
     AuthorRole,
     Notification,
     NotificationKind,
+    ReviewStatus,
     SupportPriority,
     SupportTicket,
     SupportTicketStatus,
@@ -168,14 +170,18 @@ def post_task_message(*, task, author, body: str, internal: bool = False) -> Tas
     if not staff and task.status == TaskStatus.CANCELLED:
         raise ValidationFailure("This request is closed. Start a new request instead.")
 
+    text = _clean_body(body)
+    review, reasons = _screen(text, staff=staff, internal=internal)
     message = TaskMessage.objects.create(
         task=task,
         organization_id=task.organization_id,
         author=author,
         author_name=_actor_name(author),
         author_role=AuthorRole.STAFF if staff else AuthorRole.CLIENT,
-        body=_clean_body(body),
-        is_internal=internal,
+        body=text,
+        is_internal=internal or review == ReviewStatus.HELD,
+        review_status=review,
+        review_reason=screening.describe(reasons),
     )
     audit_service.record(
         action="message.posted",
@@ -183,29 +189,34 @@ def post_task_message(*, task, author, body: str, internal: bool = False) -> Tas
         organization_id=task.organization_id,
         resource_type="task",
         resource_id=str(task.pk),
-        metadata={"message_id": str(message.pk), "internal": internal},
+        metadata={"message_id": str(message.pk), "internal": internal, **({"review": review} if review else {})},
     )
-
-    if not internal:
-        if staff:
-            notify(
-                _client_recipients(task),
-                organization_id=task.organization_id,
-                kind=NotificationKind.TASK_MESSAGE,
-                title=f"New message on {task.reference}",
-                task=task,
-                exclude=author,
-            )
-        else:
-            notify(
-                _task_staff_recipients(task),
-                organization_id=task.organization_id,
-                kind=NotificationKind.TASK_MESSAGE,
-                title=f"Client replied on {task.reference}",
-                task=task,
-                exclude=author,
-            )
+    if review:
+        _record_review_needed(message)
+    if not internal and review != ReviewStatus.HELD:
+        _announce_task_message(message, task, staff=staff)
     return message
+
+
+def _announce_task_message(message: TaskMessage, task, *, staff: bool) -> None:
+    if staff:
+        notify(
+            _client_recipients(task),
+            organization_id=task.organization_id,
+            kind=NotificationKind.TASK_MESSAGE,
+            title=f"New message on {task.reference}",
+            task=task,
+            exclude=message.author,
+        )
+    else:
+        notify(
+            _task_staff_recipients(task),
+            organization_id=task.organization_id,
+            kind=NotificationKind.TASK_MESSAGE,
+            title=f"Client replied on {task.reference}",
+            task=task,
+            exclude=message.author,
+        )
 
 
 @transaction.atomic
@@ -294,15 +305,39 @@ def post_ticket_message(
         if ticket.status == SupportTicketStatus.CLOSED:
             raise ValidationFailure("This ticket is closed. Open a new one instead.")
 
+    text = _clean_body(body)
+    review, reasons = _screen(text, staff=staff, internal=internal)
     message = TicketMessage.objects.create(
         ticket=ticket,
         author=author,
         author_name=_actor_name(author),
         author_role=AuthorRole.STAFF if staff else AuthorRole.CLIENT,
-        body=_clean_body(body),
-        is_internal=internal,
+        body=text,
+        is_internal=internal or review == ReviewStatus.HELD,
+        review_status=review,
+        review_reason=screening.describe(reasons),
     )
+    held = review == ReviewStatus.HELD
+    if not held:  # a held reply changes nothing on the ticket until it is approved and sent
+        _ticket_reply_effects(ticket, message, staff=staff, internal=internal)
 
+    audit_service.record(
+        action="support.replied",
+        actor=author,
+        organization_id=ticket.organization_id,
+        resource_type="support_ticket",
+        resource_id=str(ticket.pk),
+        metadata={"message_id": str(message.pk), "internal": internal, **({"review": review} if review else {})},
+    )
+    if review:
+        _record_review_needed(message)
+    if not internal and not held:
+        _announce_ticket_message(message, ticket, staff=staff)
+    return message
+
+
+def _ticket_reply_effects(ticket: SupportTicket, message: TicketMessage, *, staff: bool, internal: bool) -> None:
+    """What a message does to its ticket: the clock, the status and the first reply."""
     ticket.last_message_at = timezone.now()
     update_fields = ["last_message_at", "updated_at"]
     if staff and not internal and ticket.status == SupportTicketStatus.OPEN:
@@ -310,7 +345,7 @@ def post_ticket_message(
         update_fields.append("status")
     if staff and not internal and ticket.first_reply_at is None:
         # The reply target counts until the client hears from a person, not an internal note.
-        ticket.first_reply_at = message.created_at
+        ticket.first_reply_at = timezone.now()
         update_fields.append("first_reply_at")
     if not staff and ticket.status in (
         SupportTicketStatus.PENDING,
@@ -321,34 +356,148 @@ def post_ticket_message(
         update_fields.extend(["status", "resolved_at"])
     ticket.save(update_fields=update_fields)
 
-    audit_service.record(
-        action="support.replied",
-        actor=author,
+
+def _announce_ticket_message(message: TicketMessage, ticket: SupportTicket, *, staff: bool) -> None:
+    recipients = (
+        _ticket_client_recipients(ticket)
+        if staff
+        else ([ticket.assigned_to] if ticket.assigned_to else _support_recipients())
+    )
+    notify(
+        recipients,
         organization_id=ticket.organization_id,
-        resource_type="support_ticket",
-        resource_id=str(ticket.pk),
-        metadata={"message_id": str(message.pk), "internal": internal},
+        kind=NotificationKind.SUPPORT,
+        title=(
+            f"Support replied to {ticket.reference}"
+            if staff
+            else f"Client replied to {ticket.reference}"
+        ),
+        ticket=ticket,
+        exclude=message.author,
     )
 
-    if not internal:
-        recipients = (
-            _ticket_client_recipients(ticket)
-            if staff
-            else ([ticket.assigned_to] if ticket.assigned_to else _support_recipients())
-        )
-        notify(
-            recipients,
-            organization_id=ticket.organization_id,
-            kind=NotificationKind.SUPPORT,
-            title=(
-                f"Support replied to {ticket.reference}"
-                if staff
-                else f"Client replied to {ticket.reference}"
-            ),
-            ticket=ticket,
-            exclude=author,
-        )
-    return message
+
+# ---------- contact details in chat (apps/communications/screening.py) ----------
+
+def _screen(text: str, *, staff: bool, internal: bool) -> tuple[str, list[str]]:
+    """Hold a staff message with contact details; flag a client asking for direct contact."""
+    if internal:
+        return ReviewStatus.NONE, []
+    if staff:
+        reasons = screening.contact_details(text)
+        return (ReviewStatus.HELD if reasons else ReviewStatus.NONE), reasons
+    reasons = screening.asks_for_contact(text)
+    return (ReviewStatus.FLAGGED if reasons else ReviewStatus.NONE), reasons
+
+
+def _reviewers() -> list[User]:
+    return [u for u in User.objects.filter(is_active=True).exclude(staff_role="") if has_perm(u, MESSAGES_REVIEW)]
+
+
+def _message_place(message) -> tuple[str, dict]:
+    """The reference, and the notification target, for a task or support message."""
+    if isinstance(message, TaskMessage):
+        return message.task.reference, {"task": message.task, "organization_id": message.organization_id}
+    return message.ticket.reference, {"ticket": message.ticket, "organization_id": message.ticket.organization_id}
+
+
+def _record_review_needed(message) -> None:
+    reference, target = _message_place(message)
+    held = message.review_status == ReviewStatus.HELD
+    audit_service.record(
+        action="message.held" if held else "message.contact_request_flagged",
+        actor=message.author,
+        organization_id=target["organization_id"],
+        resource_type="message",
+        resource_id=str(message.pk),
+        metadata={"reference": reference, "reason": message.review_reason},
+    )
+    notify(
+        _reviewers(),
+        kind=NotificationKind.TASK_MESSAGE if "task" in target else NotificationKind.SUPPORT,
+        title=(f"Message held for review on {reference}" if held
+               else f"Client asked for direct contact on {reference}"),
+        exclude=message.author,
+        **target,
+    )
+
+
+def review_queue(*, held: bool = True):
+    """Messages waiting for a decision (held) or flagged and not yet checked, newest first."""
+    status = ReviewStatus.HELD if held else ReviewStatus.FLAGGED
+    tasks = list(TaskMessage.objects.filter(review_status=status)
+                 .select_related("task", "task__organization", "author").order_by("-created_at")[:200])
+    tickets = list(TicketMessage.objects.filter(review_status=status)
+                   .select_related("ticket", "ticket__organization", "author").order_by("-created_at")[:200])
+    return sorted(tasks + tickets, key=lambda m: m.created_at, reverse=True)
+
+
+def find_reviewable(kind: str, message_id):
+    model = TaskMessage if kind == "task" else TicketMessage if kind == "support" else None
+    if model is None:
+        return None
+    return model.objects.filter(pk=message_id).select_related("author").first()
+
+
+@transaction.atomic
+def release_message(message, reviewer) -> None:
+    """Approve a held staff message: it is sent to the client as if posted now."""
+    if not has_perm(reviewer, MESSAGES_REVIEW):
+        raise PermissionFailure("You cannot review messages.")
+    message = type(message).objects.select_for_update().get(pk=message.pk)
+    if message.review_status != ReviewStatus.HELD:
+        raise ValidationFailure("That message has already been reviewed.")
+    if message.author_id == reviewer.pk:
+        raise PermissionFailure("Someone else must review your own message.")
+    message.is_internal = False
+    message.review_status = ReviewStatus.RELEASED
+    message.reviewed_by = reviewer
+    message.reviewed_at = timezone.now()
+    message.save(update_fields=["is_internal", "review_status", "reviewed_by", "reviewed_at"])
+    reference, place = _message_place(message)
+    audit_service.record(action="message.released", actor=reviewer, resource_type="message",
+                         resource_id=str(message.pk), organization_id=place["organization_id"],
+                         metadata={"reference": reference})
+    if isinstance(message, TaskMessage):
+        _announce_task_message(message, message.task, staff=True)
+    else:
+        _ticket_reply_effects(message.ticket, message, staff=True, internal=False)
+        _announce_ticket_message(message, message.ticket, staff=True)
+
+
+@transaction.atomic
+def reject_message(message, reviewer, note: str = "") -> None:
+    """Don't send a held message. It stays visible to staff, marked "Not sent"."""
+    if not has_perm(reviewer, MESSAGES_REVIEW):
+        raise PermissionFailure("You cannot review messages.")
+    message = type(message).objects.select_for_update().get(pk=message.pk)
+    if message.review_status != ReviewStatus.HELD:
+        raise ValidationFailure("That message has already been reviewed.")
+    if message.author_id == reviewer.pk:
+        raise PermissionFailure("Someone else must review your own message.")
+    message.review_status = ReviewStatus.REJECTED
+    message.reviewed_by = reviewer
+    message.reviewed_at = timezone.now()
+    message.save(update_fields=["review_status", "reviewed_by", "reviewed_at"])
+    reference, target = _message_place(message)
+    audit_service.record(action="message.rejected", actor=reviewer, resource_type="message",
+                         resource_id=str(message.pk), organization_id=target["organization_id"], metadata={"reference": reference, "note": (note or "")[:300]})
+    if message.author is not None:
+        notify([message.author],
+               kind=NotificationKind.TASK_MESSAGE if "task" in target else NotificationKind.SUPPORT,
+               title=f"Your message on {reference} wasn't sent", **target)
+
+
+@transaction.atomic
+def mark_flag_checked(message, reviewer) -> None:
+    if not has_perm(reviewer, MESSAGES_REVIEW):
+        raise PermissionFailure("You cannot review messages.")
+    updated = type(message).objects.filter(pk=message.pk, review_status=ReviewStatus.FLAGGED).update(
+        review_status=ReviewStatus.CHECKED, reviewed_by=reviewer, reviewed_at=timezone.now())
+    if updated:
+        reference, target = _message_place(message)
+        audit_service.record(action="message.flag_checked", actor=reviewer, resource_type="message",
+                             resource_id=str(message.pk), organization_id=target["organization_id"], metadata={"reference": reference})
 
 
 @transaction.atomic

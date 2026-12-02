@@ -1,0 +1,42 @@
+{% extends "banda/staff/base.html" %}
+{% block title %}All chats{% endblock %}
+{% block page_title %}All chats{% endblock %}
+{% block content %}
+  <p class="max-w-3xl text-sm text-ink-muted">Every request conversation and support ticket, newest activity first. Only super admins see this page, and each visit is recorded in the audit log. Open one to read the full thread, including internal notes and held messages.</p>
+
+  <form method="get" class="flex flex-wrap items-center gap-2" role="search">
+    <label class="sr-only" for="chat-q">Search chats</label>
+    <input id="chat-q" type="search" name="q" value="{{ query }}" maxlength="80" placeholder="Reference, business or subject" class="min-w-0 flex-1 rounded-xl border border-cream-line bg-white px-3 py-2.5 text-sm shadow-sm sm:max-w-sm">
+    <label class="inline-flex items-center gap-2 rounded-xl border border-cream-line bg-white px-3 py-2.5 text-xs font-medium text-ink-muted">
+      <input type="checkbox" name="show" value="attention" {% if show == "attention" %}checked{% endif %} class="h-4 w-4 rounded border-cream-line text-brand-navy">
+      Only chats with held or flagged messages
+    </label>
+    <button class="btn-outline btn-sm" type="submit">Search</button>
+    {% if query or show %}<a class="btn-ghost btn-sm" href="{% url 'staff-chats' %}">Clear</a>{% endif %}
+  </form>
+
+  <div class="panel">
+    {% if rows %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Type</th><th>Reference</th><th>Subject</th><th>Business</th><th>Messages</th><th>Checks</th><th>Last message</th></tr></thead>
+          <tbody>
+            {% for r in rows %}
+              <tr>
+                <td class="whitespace-nowrap text-xs text-ink-muted">{{ r.kind }}</td>
+                <td class="whitespace-nowrap font-medium text-xs text-ink-muted">{{ r.reference }}</td>
+                <td><a class="font-medium text-ink hover:text-brand-navy" href="{{ r.url }}">{{ r.title }}</a></td>
+                <td class="text-ink-muted">{{ r.business }}</td>
+                <td class="text-ink-muted">{{ r.total }}</td>
+                <td class="whitespace-nowrap text-xs">{% if r.held %}<span class="text-[#B42318]">{{ r.held }} held</span>{% endif %}{% if r.held and r.flagged %} · {% endif %}{% if r.flagged %}<span class="text-brand-orangeDark">{{ r.flagged }} flagged</span>{% endif %}{% if not r.held and not r.flagged %}<span class="text-ink-soft">&mdash;</span>{% endif %}</td>
+                <td class="whitespace-nowrap text-xs text-ink-muted">{{ r.last_at|date:"j M Y, H:i" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="px-6 py-12 text-center text-sm text-ink-muted">{% if query or show %}No chats match.{% else %}No conversations yet.{% endif %}</p>
+    {% endif %}
+  </div>
+{% endblock %}

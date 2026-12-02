@@ -6,11 +6,16 @@
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-sm font-semibold text-ink">{{ message.author_name|default:"B &amp; A team" }}</span>
           <span class="badge bg-cream text-ink-muted ring-cream-line">{% if message.author_role == "staff" %}B &amp; A team{% else %}Client{% endif %}</span>
-          {% if message.is_internal %}<span class="badge bg-pill-orangeBg text-brand-orangeDark ring-[#F3C9AE]">Internal note</span>{% endif %}
+          {% if message.review_status == "held" %}<span class="badge bg-pill-orangeBg text-brand-orangeDark ring-[#F3C9AE]">Held for review: not sent to the client</span>
+          {% elif message.review_status == "rejected" %}<span class="badge bg-[#FDECEC] text-[#B42318] ring-[#F5C2C0]">Not sent: contained contact details</span>
+          {% elif message.is_internal %}<span class="badge bg-pill-orangeBg text-brand-orangeDark ring-[#F3C9AE]">Internal note</span>{% endif %}
+          {% if message.review_status == "released" %}<span class="badge bg-cream text-ink-muted ring-cream-line">Approved and sent</span>{% endif %}
+          {% if message.review_status == "flagged" or message.review_status == "checked" %}<span class="badge bg-pill-orangeBg text-brand-orangeDark ring-[#F3C9AE]">Asked for direct contact</span>{% endif %}
         </div>
         <time class="text-xs text-ink-soft" datetime="{{ message.created_at|date:'c' }}">{{ message.created_at|date:"j M Y, H:i" }}</time>
       </div>
       <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink">{{ message.body }}</p>
+      {% if message.review_reason and message.review_status == "held" or message.review_reason and message.review_status == "rejected" %}<p class="mt-1 text-xs text-ink-soft">Contains {{ message.review_reason }}.</p>{% endif %}
     </article>
   {% empty %}
     <p class="px-5 py-6 text-sm text-ink-muted">{{ empty_text|default:"No messages yet." }}</p>
@@ -27,6 +32,7 @@
         <input type="checkbox" name="internal" value="1" class="h-4 w-4 rounded border-cream-line">
         Internal note — never shown to the client
       </label>
+      <span class="w-full text-xs text-ink-soft sm:w-auto">Messages with phone numbers, emails, WhatsApp or social links are held for review.</span>
     {% else %}
       <span class="text-xs text-ink-soft">Messages are visible to your organization and the B &amp; A team.</span>
     {% endif %}

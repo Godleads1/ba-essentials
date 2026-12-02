@@ -14,7 +14,33 @@ class AuthorRole(models.TextChoices):
     STAFF = "staff", "B & A team"
 
 
-class TaskMessage(models.Model):
+class ReviewStatus(models.TextChoices):
+    """Contact-detail checks on chat (apps/communications/screening.py)."""
+
+    NONE = "", "Not checked"
+    HELD = "held", "Held for review"
+    RELEASED = "released", "Approved and sent"
+    REJECTED = "rejected", "Not sent"
+    FLAGGED = "flagged", "Flagged"
+    CHECKED = "checked", "Flag checked"
+
+
+class ReviewFields(models.Model):
+    """A staff message with contact details is held (kept internal) until approved; a client
+    message asking for direct contact is flagged. Both are recorded for review."""
+
+    review_status = models.CharField(max_length=12, choices=ReviewStatus.choices, blank=True, default="",
+                                     db_index=True)
+    review_reason = models.CharField(max_length=200, blank=True)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name="+")
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        abstract = True
+
+
+class TaskMessage(ReviewFields):
     """A message on a request thread.
 
     ``organization`` is denormalised from the task so tenant-scoped queries do
@@ -130,7 +156,7 @@ class SupportTicket(TimeStampedModel):
         return PLAN_LABELS.get(self.plan_rank, "No plan")
 
 
-class TicketMessage(models.Model):
+class TicketMessage(ReviewFields):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     ticket = models.ForeignKey(
         SupportTicket, on_delete=models.CASCADE, related_name="messages"

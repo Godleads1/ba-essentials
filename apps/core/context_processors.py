@@ -12,6 +12,8 @@ STAFF_NAV = (
     ("staff-deliverables", "Deliverables", "M14 3v5h5M6 3h9l4 4v14H6z"),
     ("staff-reviews", "Review Queue", "M9 12l2 2 4-4M12 3l9 4v5c0 5-4 8-9 9-5-1-9-4-9-9V7l9-4z"),
     ("staff-support", "Support", "M21 15a4 4 0 01-4 4H8l-5 3V7a4 4 0 014-4h10a4 4 0 014 4z"),
+    ("staff-message-review", "Message Review", "M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"),
+    ("staff-chats", "All Chats", "M21 15a4 4 0 01-4 4H8l-5 3V7a4 4 0 014-4h10a4 4 0 014 4zM8 9h8M8 13h5"),
     ("staff-clients", "Clients", "M16 11a4 4 0 10-8 0 4 4 0 008 0zM3 21a9 9 0 0118 0"),
     ("staff-finance", "Finance", "M12 3v18M7 7h7a3 3 0 010 6H7h8a3 3 0 010 6H7"),
     ("staff-catalogue", "Service Catalogue", "M4 5h16v4H4zM4 15h16v4H4z"),
@@ -29,6 +31,8 @@ STAFF_NAV_PERMISSIONS = {
     "staff-deliverables": "files.view_all",
     "staff-reviews": "review.decide",
     "staff-support": "support.handle",
+    "staff-message-review": "messages.review",
+    "staff-chats": "superuser",
     "staff-clients": "client.view",
     "staff-finance": "finance.view",
     "staff-catalogue": "catalogue.manage",
@@ -130,7 +134,10 @@ def navigation(request):
             if website_only and name in ("staff-dashboard", "staff-queue", "staff-website-pages"):
                 continue  # their task views are always empty, and Website has its own menu below
             required = STAFF_NAV_PERMISSIONS.get(name)
-            if required and not has_perm(user, required):
+            if required == "superuser":
+                if not user.is_superuser:
+                    continue
+            elif required and not has_perm(user, required):
                 continue
             allowed.append((name, label, icon))
         context.update(_website_nav(request, user, website_only))
