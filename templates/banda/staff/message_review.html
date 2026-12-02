@@ -1,0 +1,71 @@
+{% extends "banda/staff/base.html" %}
+{% load ui %}
+{% block title %}Message review{% endblock %}
+{% block page_title %}Message review{% endblock %}
+{% block content %}
+  <p class="max-w-3xl text-sm text-ink-muted">Staff messages with a phone number, an email address, WhatsApp or Telegram, a social media link or an offer to talk directly are <strong>held</strong> here and don&rsquo;t reach the client until approved. Client messages asking for a direct way to reach staff are delivered as usual and <strong>flagged</strong> here. Every decision is recorded in the audit log, and nobody can approve their own message.</p>
+
+  <nav class="flex flex-wrap gap-2" aria-label="Message review">
+    <a href="?show=held" class="{% if show == 'held' %}btn-next{% else %}btn-outline{% endif %} btn-sm" {% if show == 'held' %}aria-current="page"{% endif %}>Held staff messages ({{ held_count }})</a>
+    <a href="?show=flagged" class="{% if show == 'flagged' %}btn-next{% else %}btn-outline{% endif %} btn-sm" {% if show == 'flagged' %}aria-current="page"{% endif %}>Clients asking for contact ({{ flagged_count }})</a>
+  </nav>
+
+  {% if items %}
+    <div class="space-y-4">
+      {% for m in items %}
+        {% with kind=m.task_id|yesno:"task,support" %}
+        <section class="panel p-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0">
+              {% if m.task_id %}
+                <p class="text-xs font-semibold uppercase tracking-wide text-ink-soft">{{ m.task.organization.name }} · Request {{ m.task.reference }}</p>
+                <a class="mt-1 block font-semibold text-ink hover:text-brand-navy" href="{% url 'staff-task-detail' task_id=m.task_id %}#messages">{{ m.task.title }}</a>
+              {% else %}
+                <p class="text-xs font-semibold uppercase tracking-wide text-ink-soft">{{ m.ticket.organization.name }} · Support {{ m.ticket.reference }}</p>
+                <a class="mt-1 block font-semibold text-ink hover:text-brand-navy" href="{% url 'staff-support-detail' ticket_id=m.ticket_id %}">{{ m.ticket.subject }}</a>
+              {% endif %}
+              <p class="mt-1 text-xs text-ink-muted">{% if show == "held" %}Written by {{ m.author.full_name|default:m.author.email|default:"a former staff member" }}{% else %}From the client{% endif %} · {{ m.created_at|date:"j M Y, H:i" }} · contains {{ m.review_reason }}</p>
+            </div>
+          </div>
+          <p class="mt-3 whitespace-pre-line rounded-xl bg-cream-light p-3 text-sm text-ink">{{ m.body }}</p>
+
+          {% if show == "held" %}
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+              <form method="post" class="rounded-xl border border-brand-lavender bg-pill-navyBg p-3">
+                {% csrf_token %}
+                <input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="message_id" value="{{ m.pk }}"><input type="hidden" name="show" value="held">
+                <input type="hidden" name="action" value="release">
+                <p class="text-sm font-semibold text-brand-navy">Approve and send</p>
+                <p class="mt-1 text-xs text-ink-muted">Only if the details are B&nbsp;&amp;&nbsp;A&rsquo;s or a public office the client needs.</p>
+                <button type="submit" class="btn-next btn-sm mt-2 w-full" {% if m.author_id == request.user.pk %}disabled{% endif %}>Approve and send</button>
+              </form>
+              <form method="post" class="rounded-xl border border-[#F5C2C0] bg-[#FDECEC] p-3">
+                {% csrf_token %}
+                <input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="message_id" value="{{ m.pk }}"><input type="hidden" name="show" value="held">
+                <input type="hidden" name="action" value="reject">
+                <p class="text-sm font-semibold text-[#B42318]">Don&rsquo;t send</p>
+                <textarea name="note" rows="2" maxlength="300" class="mt-2 w-full rounded-lg border border-cream-line px-2.5 py-1.5 text-xs" placeholder="Why (for the audit log)"></textarea>
+                <button type="submit" class="btn-danger btn-sm mt-2 w-full" {% if m.author_id == request.user.pk %}disabled{% endif %}>Don&rsquo;t send</button>
+              </form>
+            </div>
+            {% if m.author_id == request.user.pk %}<p class="mt-2 text-xs text-ink-soft">This is your own message, so someone else must review it.</p>{% endif %}
+          {% else %}
+            <form method="post" class="mt-3 flex flex-wrap items-center gap-3">
+              {% csrf_token %}
+              <input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="message_id" value="{{ m.pk }}"><input type="hidden" name="show" value="flagged">
+              <input type="hidden" name="action" value="checked">
+              <button type="submit" class="btn-outline btn-sm">Mark as checked</button>
+              <span class="text-xs text-ink-soft">The client already has this message. Reply in the conversation if they need reminding that all contact stays in banda.</span>
+            </form>
+          {% endif %}
+        </section>
+        {% endwith %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="panel px-6 py-16 text-center">
+      <p class="text-sm font-medium text-ink">{% if show == "held" %}No staff messages waiting.{% else %}No client requests to check.{% endif %}</p>
+      <p class="mt-1 text-sm text-ink-muted">They appear here as soon as one is sent.</p>
+    </div>
+  {% endif %}
+{% endblock %}

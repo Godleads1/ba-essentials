@@ -32,6 +32,8 @@ FEES_SETTLE = "fees.settle"
 STAFF_MANAGE = "staff.manage"
 # Name a client's account manager (apps/organizations/account_manager.py).
 CLIENT_MANAGE = "client.manage"
+# Approve staff messages held for containing contact details (apps/communications/screening.py).
+MESSAGES_REVIEW = "messages.review"
 
 ALL_PERMISSIONS = frozenset(
     {
@@ -59,6 +61,7 @@ ALL_PERMISSIONS = frozenset(
         FEES_SETTLE,
         STAFF_MANAGE,
         CLIENT_MANAGE,
+        MESSAGES_REVIEW,
     }
 )
 
@@ -78,6 +81,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             FILES_VIEW_ALL,
             LEADS_VIEW,
             FEES_PREPARE,
+            MESSAGES_REVIEW,
         }
     ),
     StaffRole.QUOTE_APPROVER: frozenset(
