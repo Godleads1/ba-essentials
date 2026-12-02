@@ -176,6 +176,8 @@ def request_sign_in(identifier: str, *, client_ip: str = "", channel: str = "") 
         user = _find_client(kind, key)
         if user is None:
             services._hash_code("000000", "no-account", 1)  # similar work either way
+            if kind == "email":
+                _tell_there_is_no_account(key)
             return pending
         pending["uid"] = str(user.pk)
         try:
@@ -185,6 +187,42 @@ def request_sign_in(identifier: str, *, client_ip: str = "", channel: str = "") 
         except ValidationFailure:
             pass  # logged in send_code; showing it would reveal the account
     return pending
+
+
+NO_ACCOUNT_EMAILS_PER_DAY = 1
+NO_ACCOUNT_SUBJECT = "You don't have a B & A Essentials account yet"
+NO_ACCOUNT_BODY = (
+    "Hello,\n\n"
+    "Someone, hopefully you, tried to sign in to B & A Essentials with this email address. "
+    "There's no account for it yet, so no sign-in code was sent.\n\n"
+    "To get started, create your account here:\n{url}\n\n"
+    "Already have an account? You may have signed up with a different email address. "
+    "Try signing in with that one.\n\n"
+    "If this wasn't you, you can ignore this email. Nothing has changed and no account was created.\n\n"
+    "B & A Essentials"
+)
+
+
+def _tell_there_is_no_account(email: str) -> None:
+    """Sign-in with an email that has no account: tell that inbox, at most once a day.
+
+    The website shows the same screen either way, so it never reveals who has an account;
+    only the owner of the inbox learns there isn't one. Addresses that belong to any
+    account (staff, closed, locked) get nothing. The email holds no code and no link
+    that changes anything. Sent straight away and not queued, so the address isn't kept.
+    """
+    from django.core.mail import send_mail
+    from django.urls import reverse
+
+    if User.objects.filter(email__iexact=email).exists():
+        return
+    if not ratelimit.hit("no-account-email", email, limit=NO_ACCOUNT_EMAILS_PER_DAY, window_seconds=86400):
+        return
+    url = settings.APP_BASE_URL.rstrip("/") + reverse("signup")
+    try:
+        send_mail(NO_ACCOUNT_SUBJECT, NO_ACCOUNT_BODY.format(url=url), settings.DEFAULT_FROM_EMAIL, [email])
+    except Exception:  # noqa: BLE001 - the answer must stay the same whatever happens
+        logger.warning("no_account_email_failed")
 
 
 def verify_sign_in(pending: dict, code: str, *, client_ip: str = "") -> User:
