@@ -135,7 +135,7 @@
                 <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                   <div>
                     <p class="text-sm font-medium text-ink">v{{ version.version_number }} · {{ version.file.original_name }}</p>
-                    <p class="text-xs text-ink-soft">Submitted by {{ version.submitted_by.full_name|default:version.submitted_by.email }} · {{ version.created_at|date:"j M Y, H:i" }}</p>
+                    <p class="text-xs text-ink-soft">Submitted by {{ version.submitted_by|person }} · {{ version.created_at|date:"j M Y, H:i" }}</p>
                     {% if version.review_note %}<p class="mt-1 text-xs text-ink-muted">Review: {{ version.review_note }}</p>{% endif %}
                   </div>
                   <div class="flex items-center gap-2">
@@ -235,7 +235,7 @@
             {% for log in work_logs %}
               <li class="px-5 py-3">
                 <p class="text-sm text-ink">{{ log.note }}</p>
-                <p class="mt-1 text-xs text-ink-soft">{{ log.author.full_name|default:log.author.email }} · {{ log.created_at|date:"j M Y, H:i" }}{% if log.minutes %} · {{ log.minutes }} min{% endif %}</p>
+                <p class="mt-1 text-xs text-ink-soft">{{ log.author|person }} · {{ log.created_at|date:"j M Y, H:i" }}{% if log.minutes %} · {{ log.minutes }} min{% endif %}</p>
               </li>
             {% endfor %}
           </ul>
@@ -258,7 +258,7 @@
             <li class="flex items-start justify-between gap-3 px-5 py-3">
               <div>
                 <p class="text-sm text-ink">{{ event.from_status|status_label }} &rarr; <span class="font-medium text-ink">{{ event.to_status|status_label }}</span></p>
-                <p class="text-xs text-ink-soft">{{ event.actor.full_name|default:event.actor.email|default:"System" }}{% if event.reason %} · {{ event.reason }}{% endif %}</p>
+                <p class="text-xs text-ink-soft">{{ event.actor|person }}{% if event.reason %} · {{ event.reason }}{% endif %}</p>
               </div>
               <span class="whitespace-nowrap text-xs text-ink-soft">{{ event.created_at|date:"j M, H:i" }}</span>
             </li>
@@ -273,7 +273,7 @@
       <section class="panel p-5">
         <h3 class="text-sm font-semibold text-ink">Client</h3>
         <p class="mt-2 text-sm text-ink">{{ task.organization.name }}</p>
-        <p class="text-xs text-ink-soft">Submitted by {{ task.created_by.full_name|default:task.created_by.email|default:"—" }}</p>
+        <p class="text-xs text-ink-soft">Submitted by {{ task.created_by|person:"—" }}</p>
         <p class="mt-1 text-xs text-ink-soft">{{ task.created_at|date:"j M Y, H:i" }}</p>
       </section>
 

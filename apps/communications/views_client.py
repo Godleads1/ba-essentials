@@ -228,7 +228,7 @@ def support_new(request):
     return render(request, "banda/app/support_new.html", {
         "reply_target": target_label(plan_rank(request.organization)),
         "form": form, "topics": [(k, label, icon) for k, (label, icon) in TOPICS.items()],
-        "account_manager": manager_for(request.organization),
+        "account_manager": manager_for(request.organization) is not None,  # never the staff name
         "topic": request.GET.get("topic", "") if topic else "",
     })
 

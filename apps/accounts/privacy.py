@@ -93,6 +93,11 @@ def resolve(request: DataRequest, staff_user, *, status: str, outcome: str) -> D
 
 # ---------- download my data ----------
 
+def _message_name(message) -> str:
+    """Staff are shown as the team, never by name: clients don't learn who did the work."""
+    return "B & A team" if message.author_role == "staff" else message.author_name
+
+
 def _ts(value):
     return value.isoformat() if value else None
 
@@ -150,7 +155,7 @@ def export_data(user: User) -> dict:
                  "status": t.get_status_display(), "submitted_at": _ts(t.created_at), "completed_at": _ts(t.completed_at),
                  "information_you_gave": t.client_information,
                  "messages": [
-                     {"from": m.get_author_role_display(), "name": m.author_name, "message": m.body, "at": _ts(m.created_at)}
+                     {"from": m.get_author_role_display(), "name": _message_name(m), "message": m.body, "at": _ts(m.created_at)}
                      for m in t.messages.filter(is_internal=False).order_by("created_at")
                  ]}
                 for t in tasks
@@ -158,7 +163,7 @@ def export_data(user: User) -> dict:
             "support": [
                 {"reference": s.reference, "subject": s.subject, "status": s.get_status_display(), "opened_at": _ts(s.created_at),
                  "messages": [
-                     {"from": m.get_author_role_display(), "name": m.author_name, "message": m.body, "at": _ts(m.created_at)}
+                     {"from": m.get_author_role_display(), "name": _message_name(m), "message": m.body, "at": _ts(m.created_at)}
                      for m in s.messages.filter(is_internal=False).order_by("created_at")
                  ]}
                 for s in SupportTicket.objects.filter(organization=org).order_by("created_at")

@@ -46,6 +46,9 @@ class PrivateFile(TimeStampedModel):
         max_length=16, choices=ScanStatus.choices, default=ScanStatus.PENDING
     )
     scan_detail = models.CharField(max_length=255, blank=True)
+    # Word, Excel and PDF files uploaded by staff: True once the hidden author names were
+    # removed, False if the file couldn't be cleaned (a reviewer checks it), None otherwise.
+    names_removed = models.BooleanField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at"]

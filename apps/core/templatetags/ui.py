@@ -167,3 +167,17 @@ def client_status_chip(value):
     from apps.core.client_status import chip
 
     return chip(value)
+
+
+@register.filter
+def person(user, fallback="System"):
+    """A person's name for staff pages. Staff show their email if they have no name; clients
+    never do (their contact details are kept from staff who don't need them)."""
+    if user is None:
+        return fallback
+    name = (getattr(user, "full_name", "") or "").strip()
+    if name:
+        return name
+    if getattr(user, "staff_role", "") or getattr(user, "is_superuser", False):
+        return getattr(user, "email", "") or fallback
+    return "Client"
