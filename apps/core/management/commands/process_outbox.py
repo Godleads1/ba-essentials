@@ -81,6 +81,17 @@ class Command(BaseCommand):
                 fail_silently=False,
             )
             return
+        if event.topic == OutboxEvent.Topic.TEXT:
+            from apps.accounts import termii
+
+            payload = event.payload or {}
+            if not payload.get("to") or not payload.get("text"):
+                raise ValueError("Text event needs to and text.")
+            if payload.get("channel") == "whatsapp":
+                termii.send_whatsapp_notice(str(payload["to"]), str(payload["text"]))
+            else:
+                termii.send_sms(str(payload["to"]), str(payload["text"]))
+            return
         if event.topic == OutboxEvent.Topic.NOTIFICATION:
             # In-app notifications are not implemented yet; the event is kept
             # until a handler exists rather than silently discarded.

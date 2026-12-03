@@ -105,6 +105,7 @@ def notify(
     task=None,
     ticket=None,
     exclude=None,
+    email_updates: bool = True,
 ) -> None:
     exclude_id = getattr(exclude, "pk", None)
     seen: set = set()
@@ -127,7 +128,8 @@ def notify(
         )
     if rows:
         Notification.objects.bulk_create(rows)
-        _email_updates(rows, kind)
+        if email_updates:
+            _email_updates(rows, kind)
 
 
 def _email_updates(rows, kind: str) -> None:
@@ -142,7 +144,7 @@ def _email_updates(rows, kind: str) -> None:
 
     if kind == NotificationKind.BILLING:
         return
-    link = f"{settings.APP_BASE_URL.rstrip('/')}/notifications/"
+    link = f"{settings.APP_BASE_URL.rstrip('/')}/app/notifications/"
     events = [
         OutboxEvent(
             topic=OutboxEvent.Topic.EMAIL,

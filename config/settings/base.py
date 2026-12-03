@@ -332,6 +332,9 @@ TEXT_SENDS_PER_MINUTE = env_int("TEXT_SENDS_PER_MINUTE", 30)
 TEXT_SENDS_PER_HOUR = env_int("TEXT_SENDS_PER_HOUR", 300)
 TEXT_MESSAGES_PAUSED = env_bool("TEXT_MESSAGES_PAUSED", False)
 TERMII_WHATSAPP_CHANNEL = env("TERMII_WHATSAPP_CHANNEL", "whatsapp_otp")
+# WhatsApp messages that aren't codes (e.g. "we need more information") go through an
+# approved WhatsApp Business template in Termii. Empty keeps them off; texts and email still go.
+TERMII_WHATSAPP_NOTICE_CHANNEL = env("TERMII_WHATSAPP_NOTICE_CHANNEL", "")
 # Code requests answer no faster than this, so the timing never shows whether an
 # account exists (sending a real code takes longer than doing nothing).
 AUTH_MIN_RESPONSE_SECONDS = float(env("AUTH_MIN_RESPONSE_SECONDS", "1.2"))

@@ -128,13 +128,17 @@ def create_request(
 
 def request_information(task: Task, actor, question: str) -> Task:
     question = _validated_text(question, field="Question", minimum=5, maximum=2000)
-    return transitions.transition(
+    task = transitions.transition(
         task=task,
         action=Action.REQUEST_INFORMATION,
         actor=actor,
         reason="Information requested from client",
         fields={"needs_info_question": question},
     )
+    from . import client_alerts
+
+    client_alerts.needs_information(task)  # in the app, email, text and WhatsApp
+    return task
 
 
 def provide_information(task: Task, actor, information: str) -> Task:
