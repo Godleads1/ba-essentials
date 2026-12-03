@@ -1,9 +1,11 @@
 """When PLAN_REQUIRED is on, a client business must have a paid plan before using banda.
 
-A signed-in client whose business has no active plan (or Founders Pilot) is sent to
-Plan & Usage from every page of the client app, except the pages needed to choose and
-pay for a plan, pay an invoice, get support, and manage their own account and data
-(those stay open so nobody is locked out of their privacy rights or of help).
+Sign-up asks for a plan, and after setting up the business the client pays for it on a
+"Start your plan" page outside the app. A signed-in client whose business has no active
+plan (or Founders Pilot) is sent to that page from every page of the client app: nothing
+of the app opens until a plan is paid. Only setting up the business, paying (a plan or a
+renewal invoice) and the payment result stay open. The start page gives the support
+address for help, a copy of their data or closing the account.
 Staff are never affected. Off by default (settings.PLAN_REQUIRED).
 """
 from __future__ import annotations
@@ -15,12 +17,8 @@ from django.urls import Resolver404, resolve
 # Client pages that stay open without a plan.
 ALLOWED = {
     "organization-onboarding", "switch-organization",
-    "plan-home", "plan-checkout", "plan-checkout-return", "plan-resume",
-    "billing-home", "invoice-checkout", "card-remove",
-    "support-home", "support-new", "support-detail", "support-close",
-    "notifications", "notifications-read", "terms-update",
+    "start-plan", "plan-checkout-return", "invoice-checkout",
 }
-ALLOWED_PREFIXES = ("security-",)  # profile, sign-in security, data download, closing the account
 
 
 def plan_required_for(request) -> bool:
@@ -36,7 +34,7 @@ def plan_required_for(request) -> bool:
         name = resolve(request.path_info).url_name or ""
     except Resolver404:
         return False
-    if name in ALLOWED or name.startswith(ALLOWED_PREFIXES):
+    if name in ALLOWED:
         return False
     from apps.organizations.access import current_membership
 
@@ -54,5 +52,5 @@ class PlanRequiredMiddleware:
 
     def __call__(self, request):
         if plan_required_for(request):
-            return redirect("plan-home")
+            return redirect("start-plan")
         return self.get_response(request)

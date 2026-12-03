@@ -5,6 +5,7 @@ from . import views
 urlpatterns = [
     path("billing/", views.billing_home, name="billing-home"),
     path("plan/", views.plan_home, name="plan-home"),
+    path("start/", views.start_plan, name="start-plan"),
     path("plan/checkout/return/", views.plan_checkout_return, name="plan-checkout-return"),
     path("plan/checkout/<slug:plan_slug>/", views.plan_checkout, name="plan-checkout"),
     path("plan/upgrade/<slug:plan_slug>/", views.plan_upgrade, name="plan-upgrade"),

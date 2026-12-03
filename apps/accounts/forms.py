@@ -44,9 +44,13 @@ class SignupForm(StyledFormMixin, forms.Form):
     accept_terms = forms.BooleanField(
         label="I agree to the terms of service and privacy notice"
     )
+    plan = forms.ChoiceField(label="Choose your plan", required=False)
 
-    def __init__(self, *args, channels=(), **kwargs):
+    def __init__(self, *args, channels=(), plans=(), **kwargs):
         super().__init__(*args, **kwargs)
+        # settings.PLAN_REQUIRED: the plan is chosen here and paid after setting up the business.
+        self.fields["plan"].choices = [(p.slug, p.name) for p in plans]
+        self.fields["plan"].required = bool(plans)
         self.fields["channel"].choices = [(c, CHANNEL_LABELS[c]) for c in channels]
         self.fields["channel"].initial = channels[0] if channels else "email"
         if list(channels) == ["email"]:

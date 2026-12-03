@@ -6,17 +6,10 @@
         <span class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand-navy text-white">{% icon "gauge" "h-5 w-5" %}</span>
         <div class="min-w-0 flex-1">
           <h1 class="font-display text-[22px] font-semibold leading-tight tracking-[-0.01em] sm:text-[24px]">Plan &amp; Usage</h1>
-          <p class="mt-0.5 text-[14px] text-ink-muted">{% if subscription %}How much of your plan you've used this period, and what's left.{% elif paused %}Your account is paused until the renewal is paid.{% elif plan_required %}Choose a plan to start using banda.{% else %}Choose a plan, or keep paying for each request on its own.{% endif %}</p>
+          <p class="mt-0.5 text-[14px] text-ink-muted">{% if subscription %}How much of your plan you've used this period, and what's left.{% elif paused %}Your account is paused until the renewal is paid.{% else %}Choose a plan, or keep paying for each request on its own.{% endif %}</p>
         </div>
         {% if subscription and upgrades %}<a href="#upgrade" class="btn-outline max-sm:w-full">Move to a bigger plan</a>{% elif is_pilot and plans %}<a href="#choose" class="btn-next max-sm:w-full">Choose a plan</a>{% elif not subscription and not paused and plans %}<a href="#choose" class="btn-next max-sm:w-full">Choose a plan</a>{% endif %}
       </section>
-
-      {% if plan_required and not paused %}
-        <section class="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-pill-navyBg px-5 py-4 text-[13.5px] text-brand-navy" role="status">
-          {% icon "lock" "h-5 w-5 shrink-0" %}
-          <p class="min-w-0 flex-1">{% if can_buy %}Choose your plan below and pay to open your dashboard. It opens as soon as your payment is confirmed.{% else %}Your business doesn&rsquo;t have a plan yet. Ask the business owner to choose one; your dashboard opens once it&rsquo;s paid.{% endif %}</p>
-        </section>
-      {% endif %}
 
       {% if subscription and subscription.grace_until and subscription.period_end < now %}
         <section class="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-[#FDECEC] px-5 py-4 text-[13.5px] text-[#B42318]" role="alert">
@@ -74,7 +67,7 @@
               {% if is_pilot %}
                 <p class="mt-0.5 text-[13px] text-ink-muted">You're on the free Founders Pilot until {{ subscription.period_end|date:"j M Y" }}. Choose a plan to get more tasks or more services: your paid plan starts the day you pay and replaces the pilot.</p>
               {% else %}
-                <p class="mt-0.5 text-[13px] text-ink-muted">{% if plan_required %}You don't have a plan yet. Choose one and pay to start sending requests.{% else %}You don't have a plan. Each request is quoted and invoiced on its own until you choose one.{% endif %}</p>
+                <p class="mt-0.5 text-[13px] text-ink-muted">You don't have a plan. Each request is quoted and invoiced on its own until you choose one.</p>
               {% endif %}
               {% if rate_error %}<p class="mt-3 rounded-2xl bg-pill-orangeBg px-4 py-3 text-[13.5px] text-brand-orangeDark">{{ rate_error }}</p>{% endif %}
               {% if plans %}
@@ -229,7 +222,7 @@
                 {% if not can_buy %}<p class="text-[12.5px] text-ink-soft">Only the business owner can renew or change the plan.</p>{% endif %}
               </div>
             </section>
-          {% elif not paused and not plan_required %}
+          {% elif not paused %}
             <section class="panel p-5" aria-labelledby="nopT">
               <h2 id="nopT" class="font-display text-[17px] font-semibold">Without a plan</h2>
               <p class="mt-2 text-[13px] text-ink-muted">You can still submit requests. Each one is quoted and invoiced on its own.</p>
