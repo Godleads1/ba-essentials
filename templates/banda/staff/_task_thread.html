@@ -15,6 +15,13 @@
         <time class="text-xs text-ink-soft" datetime="{{ message.created_at|date:'c' }}">{{ message.created_at|date:"j M Y, H:i" }}</time>
       </div>
       <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink">{{ message.body }}</p>
+      {% with m=message %}{% include "banda/app/_message_edit.html" with kind=thread_kind|default:"task" edit_url_name="staff-message-edit" %}{% endwith %}
+      {% if message.edited_at and request.user.is_superuser %}
+        <details class="mt-1">
+          <summary class="inline-block cursor-pointer text-xs font-semibold text-ink-muted">Earlier versions (super admins only)</summary>
+          <ol class="mt-1.5 space-y-1.5">{% for r in message.revisions.all %}<li class="rounded-lg bg-cream-light px-3 py-2 text-xs text-ink-muted"><span class="block font-semibold">Before {{ r.edited_at|date:"j M Y, H:i" }}</span><span class="whitespace-pre-line">{{ r.previous_body }}</span></li>{% endfor %}</ol>
+        </details>
+      {% endif %}
       {% if message.review_reason and message.review_status == "held" or message.review_reason and message.review_status == "rejected" %}<p class="mt-1 text-xs text-ink-soft">Contains {{ message.review_reason }}.</p>{% endif %}
     </article>
   {% empty %}

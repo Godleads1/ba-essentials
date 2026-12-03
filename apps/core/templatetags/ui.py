@@ -181,3 +181,18 @@ def person(user, fallback="System"):
     if getattr(user, "staff_role", "") or getattr(user, "is_superuser", False):
         return getattr(user, "email", "") or fallback
     return "Client"
+
+
+@register.filter
+def editable(message, user) -> bool:
+    """Whether `user` may still edit this chat message (their own, within 10 minutes)."""
+    from apps.communications.services import can_edit
+
+    return can_edit(message, user)
+
+
+@register.filter
+def edit_deadline(message):
+    from apps.communications.services import edit_deadline as deadline
+
+    return deadline(message)

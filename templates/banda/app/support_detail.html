@@ -20,6 +20,7 @@
                 <div class="min-w-0 max-w-[85%]">
                   <p class="text-[12px] text-ink-muted"><span class="font-semibold text-ink">{% if m.mine %}You{% elif m.author_role == "staff" %}B &amp; A support{% else %}{{ m.author_name|default:"Your team" }}{% endif %}</span> · <time datetime="{{ m.created_at|date:'c' }}">{{ m.created_at|date:"j M Y, H:i" }}</time></p>
                   <p class="mt-1 inline-block whitespace-pre-line break-words rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] leading-relaxed {% if m.mine %}rounded-tr-md bg-pill-navyBg{% else %}rounded-tl-md bg-cream-light{% endif %}">{{ m.body }}</p>
+                      {% include "banda/app/_message_edit.html" with kind="support" %}
                 </div>
               </li>
             {% empty %}

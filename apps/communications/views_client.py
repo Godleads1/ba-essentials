@@ -61,6 +61,8 @@ def messages_home(request):
         selected = convos[0]
     thread = []
     if selected is not None:
+        if task_id:  # the client opened this conversation
+            services.mark_read_for(request.user, task=selected)
         thread = list(services.task_thread(selected, request.user))
         for m in thread:
             m.mine = m.author_id == request.user.pk
@@ -261,6 +263,7 @@ def support_detail(request, ticket_id):
                 )
         return redirect("support-detail", ticket_id=ticket.pk)
 
+    services.mark_read_for(request.user, ticket=ticket)
     thread = list(services.ticket_thread(ticket, request.user))
     for m in thread:
         m.mine = m.author_id == request.user.pk
@@ -287,3 +290,28 @@ def close_ticket(request, ticket_id):
         )
     messages.success(request, "Ticket closed.")
     return redirect("support-detail", ticket_id=ticket.pk)
+
+
+@client_required
+@require_POST
+def message_edit(request, kind, message_id):
+    """Correct your own message within 10 minutes of sending it."""
+    return _edit(request, kind, message_id, fallback=reverse("messages-home"))
+
+
+def _edit(request, kind, message_id, *, fallback):
+    from apps.core.middleware import is_safe_redirect
+
+    back = request.POST.get("next", "")
+    back = back if is_safe_redirect(request, back) else fallback
+    message = services.find_own_message(kind, message_id)
+    if message is None or message.author_id != request.user.pk:
+        raise Http404("Message not found")
+    try:
+        edited = services.edit_message(message, request.user, request.POST.get("body", ""))
+    except DomainError as exc:
+        messages.error(request, exc.message)
+        return redirect(back)
+    if edited.review_status == "held" and edited.is_internal:
+        messages.warning(request, "Your edited message is held for review because it contains contact details.")
+    return redirect(back)

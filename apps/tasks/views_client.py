@@ -251,6 +251,9 @@ def _is_paused(organization):
 @client_required
 def task_detail(request, task_id):
     task = _task_for_org(request, task_id)
+    from apps.communications.services import mark_read_for
+
+    mark_read_for(request.user, task=task)  # opening the request clears its notifications
     events = task.status_events.select_related("actor")[:50]
     attachments = task.attachments.select_related("file").all()
 

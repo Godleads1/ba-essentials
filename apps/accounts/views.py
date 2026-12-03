@@ -457,6 +457,9 @@ def _keep_this_session(request, user):
 @require_http_methods(["GET"])
 def security_home(request):
     user = request.user
+    from apps.communications.services import mark_read_for
+
+    mark_read_for(user, kinds=("privacy",))
     sessions = UserSession.objects.filter(user=user, revoked_at__isnull=True)[:20]
     memberships = memberships_for(user).select_related("organization")
     channels = codes.channels_for(user) if user.is_client_account else []

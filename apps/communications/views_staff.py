@@ -98,6 +98,8 @@ def support_detail(request, ticket_id):
     if ticket is None:
         raise Http404("Ticket not found")
 
+    if request.method == "GET":
+        services.mark_read_for(request.user, ticket=ticket)
     if request.method == "POST":
         action = request.POST.get("action", "reply")
         try:
@@ -263,3 +265,12 @@ def all_chats(request):
     rows.sort(key=lambda r: r["last_at"], reverse=True)
     staff_access.log_list(request, "all_chats", count=len(rows), searched=bool(query))
     return render(request, "banda/staff/all_chats.html", {"rows": rows[:200], "query": query, "show": show})
+
+
+@staff_required
+@require_POST
+def message_edit(request, kind, message_id):
+    """Staff correct their own message within 10 minutes of sending it."""
+    from .views_client import _edit
+
+    return _edit(request, kind, message_id, fallback=reverse("staff-dashboard"))

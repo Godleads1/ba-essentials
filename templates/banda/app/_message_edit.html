@@ -1,0 +1,17 @@
+{% load ui %}{% comment %}Under a chat bubble: "Edited", and an Edit form for your own message for 10 minutes. Needs m, kind ("task" or "support") and edit_url_name.{% endcomment %}
+{% if m.edited_at %}<span class="mt-0.5 block text-[12px] text-ink-soft">Edited</span>{% endif %}
+{% if m|editable:request.user %}
+  <details class="mt-1">
+    <summary class="inline-block cursor-pointer text-[12px] font-semibold text-brand-navy">Edit</summary>
+    <form method="post" action="{% url edit_url_name|default:'message-edit' kind=kind message_id=m.pk %}" class="mt-1.5 text-left">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+      <label class="sr-only" for="edit-{{ m.pk }}">Edit your message</label>
+      <textarea id="edit-{{ m.pk }}" name="body" rows="3" maxlength="4000" required class="field resize-y leading-relaxed">{{ m.body }}</textarea>
+      <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[12px] text-ink-soft">You can edit until {{ m|edit_deadline|time:"H:i" }}</span>
+        <button type="submit" class="btn-next py-1.5 text-[13px]">Save</button>
+      </div>
+    </form>
+  </details>
+{% endif %}
