@@ -21,7 +21,7 @@
               <p class="text-sm font-medium text-ink">{{ note.title }}</p>
               <p class="mt-0.5 text-xs text-ink-soft">
                 {{ note.created_at|date:"j M Y, H:i" }}
-                {% if not note.is_read %}<span class="ml-1 font-semibold text-brand-navy">Unread</span>{% endif %}
+                {% if not note.is_read %}<span class="ml-1 font-semibold text-brand-navy">New</span>{% endif %}
               </p>
             </div>
             {% if note.task_id %}

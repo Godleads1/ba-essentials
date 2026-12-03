@@ -61,8 +61,7 @@ def messages_home(request):
         selected = convos[0]
     thread = []
     if selected is not None:
-        if task_id:  # the client opened this conversation
-            services.mark_read_for(request.user, task=selected)
+        services.mark_read_for(request.user, task=selected)  # the conversation shown is read
         thread = list(services.task_thread(selected, request.user))
         for m in thread:
             m.mine = m.author_id == request.user.pk
@@ -114,17 +113,18 @@ def post_task_message(request, task_id):
 @require_GET
 def notifications(request):
     items = Notification.objects.filter(user=request.user).select_related("task", "ticket")
-    unread = services.unread_count(request.user)
-    if not request.user.is_client_account:
-        return render(request, "banda/staff/notifications.html",
-                      {"notifications": items[:100], "unread_notifications": unread})
     show = request.GET.get("show", "")
     if show == "unread":
         items = items.filter(read_at__isnull=True)
     else:
         show = ""
-    return render(request, "banda/app/notifications.html", {
-        "notifications": items[:100], "unread_notifications": unread, "show": show,
+    # Seeing the list counts as reading it: the new ones stay marked "New" on this page,
+    # and the bell is off from here on.
+    shown = list(items[:100])
+    services.mark_notifications_read(request.user, ids=[n.pk for n in shown if not n.is_read])
+    template = "banda/app/notifications.html" if request.user.is_client_account else "banda/staff/notifications.html"
+    return render(request, template, {
+        "notifications": shown, "unread_notifications": services.unread_count(request.user), "show": show,
     })
 
 

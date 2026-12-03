@@ -127,12 +127,25 @@ def test_opening_the_request_clears_its_notifications(client, owner, assigned, s
     assert communications.unread_count(owner) == 0 and other.read_at is not None
 
 
-def test_opening_the_conversation_on_the_messages_page_clears_it(client, owner, assigned, specialist):
+def test_the_conversation_shown_on_the_messages_page_is_read(client, owner, assigned, specialist):
     communications.post_task_message(task=assigned, author=specialist, body="Here is an update for you.")
-    client.get(reverse("messages-home"))  # the list alone doesn't count as reading
-    assert communications.unread_count(owner) == 1
-    client.get(reverse("messages-home"), {"task": str(assigned.pk)})
+    client.get(reverse("messages-home"))  # the only conversation opens beside the list
     assert communications.unread_count(owner) == 0
+
+
+def test_seeing_the_notifications_page_turns_the_bell_off_but_marks_them_new(client, owner):
+    for n in range(3):
+        Notification.objects.create(user=owner, kind="billing", title=f"Invoice INV-{n} issued")
+    page = client.get(reverse("notifications")).content.decode()
+    assert page.count(">New<") == 3
+    assert communications.unread_count(owner) == 0
+    assert ">New<" not in client.get(reverse("notifications")).content.decode()
+
+
+def test_staff_notifications_page_turns_the_bell_off(assigned, owner, specialist):
+    communications.post_task_message(task=assigned, author=owner, body="Client question here")
+    login_client(specialist).get(reverse("notifications"))
+    assert communications.unread_count(specialist) == 0
 
 
 def test_staff_notifications_clear_when_they_open_the_request(assigned, owner, specialist):
