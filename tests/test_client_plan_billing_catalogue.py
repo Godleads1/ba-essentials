@@ -129,9 +129,10 @@ def test_notifications_filter_unread_and_staff_get_their_own_page(client, owner,
     page = client.get(reverse("notifications"))
     assert page.templates[0].name == "banda/app/notifications.html"
     body = page.content.decode()
-    assert "Synthetic unread note" in body and "Synthetic read note" in body and "Mark all as read" in body
+    assert "Synthetic unread note" in body and "Synthetic read note" in body and body.count(">New<") == 1
+    # Seeing the page counted as reading it, so nothing is unread any more.
     unread = client.get(reverse("notifications"), {"show": "unread"}).content.decode()
-    assert "Synthetic unread note" in unread and "Synthetic read note" not in unread
+    assert "Synthetic unread note" not in unread and "Synthetic read note" not in unread
 
     staff_page = login_client(ops_user).get(reverse("notifications"))
     assert staff_page.templates[0].name == "banda/staff/notifications.html"
