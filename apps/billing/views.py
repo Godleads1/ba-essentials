@@ -119,6 +119,7 @@ def plan_home(request):
             "extra_legal_fee": legal_fee,
             "extra_legal_currency": legal_currency,
             "can_buy": request.membership.role == "owner",
+            "plan_required": settings.PLAN_REQUIRED and subscription is None,
             "upgrades": billing.upgrade_options(request.organization),
             "legal_remaining": plan_rules.legal_reviews_remaining(request.organization),
             "legal_window_start": plan_rules.legal_window_start(subscription) if subscription else None,

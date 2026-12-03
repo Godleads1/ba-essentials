@@ -53,6 +53,7 @@ MIDDLEWARE = [
     "apps.core.middleware.SecurityHeadersMiddleware",
     "apps.core.middleware.SessionValidationMiddleware",
     "apps.accounts.middleware.StaffMFAEnforcementMiddleware",
+    "apps.billing.middleware.PlanRequiredMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -273,6 +274,10 @@ SIGNUPS_PAUSED = env_bool("SIGNUPS_PAUSED", False)
 # plan (3 Starter tasks for 28 days) until the places run out. Dates are Lagos calendar days,
 # YYYY-MM-DD; leave FOUNDERS_PILOT_OPENS empty to keep the pilot off.
 FOUNDERS_PILOT_OPENS = env("FOUNDERS_PILOT_OPENS", "")
+# When on, a client business must choose and pay for a plan before it can use the app:
+# without an active plan (or Founders Pilot) every client page leads to Plan & Usage
+# (apps/billing/middleware.py). Off: businesses without a plan can still send quoted requests.
+PLAN_REQUIRED = env_bool("PLAN_REQUIRED", False)
 FOUNDERS_PILOT_CLOSES = env("FOUNDERS_PILOT_CLOSES", "")
 FOUNDERS_PILOT_PLACES = env_int("FOUNDERS_PILOT_PLACES", 30)
 FOUNDERS_PILOT_DAYS = env_int("FOUNDERS_PILOT_DAYS", 28)
