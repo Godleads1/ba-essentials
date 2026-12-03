@@ -321,6 +321,9 @@ def billing_home(request):
     from django.db.models import Q
 
     from apps.billing.models import InvoiceStatus
+    from apps.communications.services import mark_read_for
+
+    mark_read_for(request.user, kinds=("billing",))
     from apps.core import client_status
 
     organization = request.organization

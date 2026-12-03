@@ -22,7 +22,7 @@
         <h3 class="text-sm font-semibold text-ink">Conversation</h3>
         <p class="mt-1 text-xs text-ink-muted">Internal notes are highlighted and never shown to the client.</p>
       </div>
-      {% include "banda/staff/_task_thread.html" with thread=thread post_url=request.path allow_internal=True action_value="reply" empty_text="No messages on this ticket." %}
+      {% include "banda/staff/_task_thread.html" with thread=thread thread_kind="support" post_url=request.path allow_internal=True action_value="reply" empty_text="No messages on this ticket." %}
     </section>
 
     <aside class="space-y-6">

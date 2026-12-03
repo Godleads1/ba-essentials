@@ -4,6 +4,7 @@ from . import views_client as views
 
 urlpatterns = [
     path("messages/", views.messages_home, name="messages-home"),
+    path("messages/<str:kind>/<uuid:message_id>/edit/", views.message_edit, name="message-edit"),
     path(
         "messages/tasks/<uuid:task_id>/",
         views.post_task_message,

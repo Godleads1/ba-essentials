@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import timedelta
+
 from django.db import transaction
 from django.utils import timezone
 
@@ -15,6 +17,7 @@ from apps.tasks.models import TaskStatus
 from . import screening
 from .models import (
     AuthorRole,
+    MessageRevision,
     Notification,
     NotificationKind,
     ReviewStatus,
@@ -620,3 +623,122 @@ def unread_count(user) -> int:
     if user is None or not getattr(user, "is_authenticated", False):
         return 0
     return Notification.objects.filter(user=user, read_at__isnull=True).count()
+
+
+# ---------- correcting a message shortly after sending ----------
+
+EDIT_WINDOW = timedelta(minutes=10)
+
+
+def edit_deadline(message):
+    return message.created_at + EDIT_WINDOW
+
+
+def can_edit(message, user) -> bool:
+    """Only the writer, only for EDIT_WINDOW after sending, and not while it's held or after it was refused."""
+    if user is None or not getattr(user, "is_authenticated", False) or message.author_id != user.pk:
+        return False
+    if message.review_status in (ReviewStatus.HELD, ReviewStatus.REJECTED) or _conversation_closed(message):
+        return False
+    return timezone.now() <= edit_deadline(message)
+
+
+def _conversation_closed(message) -> bool:
+    task = getattr(message, "task", None)
+    if task is not None:
+        return task.status == TaskStatus.CANCELLED
+    ticket = getattr(message, "ticket", None)
+    return ticket is not None and ticket.status == SupportTicketStatus.CLOSED
+
+
+@transaction.atomic
+def edit_message(message, editor, body: str):
+    """Change the wording of the editor's own recent message.
+
+    The earlier wording is kept (MessageRevision). The edit is checked for contact details
+    like a new message: a staff edit that adds them is held until reviewed (and leaves the
+    client's view meanwhile); a client edit asking for direct contact is flagged.
+    Nobody is notified of an edit; the message shows "Edited".
+    """
+    message = type(message).objects.select_for_update().get(pk=message.pk)
+    task = getattr(message, "task", None)
+    ticket = getattr(message, "ticket", None)
+    if task is not None and not can_view_task(editor, task):
+        raise PermissionFailure("You cannot access that request.")
+    if ticket is not None and not (_staff_actor(editor) or _client_member(editor, ticket.organization_id)):
+        raise PermissionFailure("You cannot access that support request.")
+    if message.author_id != editor.pk:
+        raise PermissionFailure("You can only edit your own messages.")
+    if message.review_status in (ReviewStatus.HELD, ReviewStatus.REJECTED):
+        raise ValidationFailure("This message is being reviewed, so it can't be edited.")
+    if _conversation_closed(message):
+        raise ValidationFailure("This conversation is closed, so messages can't be edited.")
+    if timezone.now() > edit_deadline(message):
+        raise ValidationFailure("Messages can only be edited for 10 minutes after sending.")
+    text = _clean_body(body)
+    if text == message.body:
+        return message
+
+    MessageRevision.objects.create(
+        task_message=message if task is not None else None,
+        ticket_message=message if ticket is not None else None,
+        previous_body=message.body, edited_by=editor)
+    message.body = text
+    message.edited_at = timezone.now()
+    fields = ["body", "edited_at"]
+
+    staff = _staff_actor(editor)
+    was_internal_note = message.is_internal and message.review_status in ("", ReviewStatus.NONE)
+    review, reasons = _screen(text, staff=staff, internal=was_internal_note)
+    newly_flagged = False
+    if review == ReviewStatus.HELD:
+        message.is_internal = True  # out of the client's view until approved
+        message.review_status = ReviewStatus.HELD
+        message.review_reason = screening.describe(reasons)
+        message.reviewed_by = None
+        message.reviewed_at = None
+        fields += ["is_internal", "review_status", "review_reason", "reviewed_by", "reviewed_at"]
+    elif review == ReviewStatus.FLAGGED and message.review_status != ReviewStatus.FLAGGED:
+        message.review_status = ReviewStatus.FLAGGED
+        message.review_reason = screening.describe(reasons)
+        fields += ["review_status", "review_reason"]
+        newly_flagged = True
+    message.save(update_fields=fields)
+
+    reference, place = _message_place(message)
+    audit_service.record(
+        action="message.edited", actor=editor, organization_id=place["organization_id"],
+        resource_type="message", resource_id=str(message.pk),
+        metadata={"reference": reference, **({"review": review} if review else {})})
+    if review == ReviewStatus.HELD or newly_flagged:
+        _record_review_needed(message)
+    return message
+
+
+def _client_member(user, organization_id) -> bool:
+    return Membership.objects.filter(user=user, organization_id=organization_id, user__is_active=True).exists()
+
+
+def find_own_message(kind: str, message_id):
+    model = TaskMessage if kind == "task" else TicketMessage if kind == "support" else None
+    if model is None or message_id is None:
+        return None
+    return model.objects.filter(pk=message_id).select_related("author").first()
+
+
+# ---------- marking notifications read when the thing they point to is opened ----------
+
+def mark_read_for(user, *, task=None, ticket=None, kinds=()) -> int:
+    """Opening a request, a support conversation, Billing or Profile clears its notifications."""
+    if user is None or not getattr(user, "is_authenticated", False):
+        return 0
+    queryset = Notification.objects.filter(user=user, read_at__isnull=True)
+    if task is not None:
+        queryset = queryset.filter(task=task)
+    elif ticket is not None:
+        queryset = queryset.filter(ticket=ticket)
+    elif kinds:
+        queryset = queryset.filter(kind__in=kinds, task__isnull=True, ticket__isnull=True)
+    else:
+        return 0
+    return queryset.update(read_at=timezone.now())

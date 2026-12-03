@@ -35,6 +35,9 @@ class ReviewFields(models.Model):
     reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                     related_name="+")
     reviewed_at = models.DateTimeField(null=True, blank=True)
+    # The writer can correct a message for a short time after sending (EDIT_WINDOW in
+    # services). Each earlier wording is kept in MessageRevision for super admins and audit.
+    edited_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         abstract = True
@@ -283,3 +286,25 @@ class CounsellingSettings(models.Model):
             "hours": self.counselling_hours,
             "prayerLink": self.prayer_link, "prayerWhen": self.prayer_when, "emergency": self.emergency_number,
         }
+
+
+class MessageRevision(models.Model):
+    """The wording of a chat message before an edit. Clients and staff see only the latest
+    version; super admins (All Chats) see these, so what was said is never lost."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    task_message = models.ForeignKey(TaskMessage, on_delete=models.CASCADE, null=True, blank=True,
+                                     related_name="revisions")
+    ticket_message = models.ForeignKey(TicketMessage, on_delete=models.CASCADE, null=True, blank=True,
+                                       related_name="revisions")
+    previous_body = models.TextField()
+    edited_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                  related_name="+")
+    edited_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["edited_at"]
+        constraints = [models.CheckConstraint(
+            condition=models.Q(task_message__isnull=False, ticket_message__isnull=True)
+            | models.Q(task_message__isnull=True, ticket_message__isnull=False),
+            name="message_revision_one_message")]

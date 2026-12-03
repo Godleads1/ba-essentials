@@ -182,6 +182,9 @@ def task_detail(request, task_id):
         return _task_money(request, task)
     task = _task(request, task_id)
     staff_access.log_task_opened(request, task, view="full")
+    from apps.communications.services import mark_read_for
+
+    mark_read_for(request.user, task=task)  # opening the request clears its notifications
     actions = available_actions(task, request.user)
     assignment = task.active_assignment
     deliverable = getattr(task, "deliverable", None)
