@@ -133,3 +133,26 @@ def test_searches_are_audited_and_clients_are_kept_out(staff_client, client, own
 def test_specialists_cannot_search_clients(clients, specialist):
     response = login_client(specialist).get("/staff/clients/", {"q": "kemi"})
     assert response.status_code in (302, 403, 404)
+
+
+# ---------- client contact details: super admins only ----------
+
+def test_super_admins_see_every_clients_name_email_and_phone(clients, db):
+    from django.utils import timezone
+
+    from apps.accounts.models import User
+
+    sup = make_user("super@example.test", staff_role="admin", mfa=True, is_staff=True, is_superuser=True)
+    User.objects.filter(email="kemi@kemi.test").update(phone_verified_at=timezone.now())
+    page = login_client(sup).get("/staff/clients/").content.decode()
+    assert "People" in page and "super admins only" in page
+    for text in ("Kemi Adeyemi", "kemi@kemi.test", "+2348031234567", "Tunde Bello", "hello@ikeja.test",
+                 "Ngozi Okafor", "ops@prints.test", "Owner"):
+        assert text in page, text
+    assert AuditEvent.objects.filter(action="staff.client_contacts_viewed", actor=sup).exists()
+
+
+def test_other_staff_dont_see_client_contact_details(staff_client, clients):
+    page = staff_client.get("/staff/clients/").content.decode()
+    assert "kemi@kemi.test" not in page and "+2348031234567" not in page and "super admins only" not in page
+    assert not AuditEvent.objects.filter(action="staff.client_contacts_viewed").exists()

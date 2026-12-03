@@ -519,8 +519,24 @@ def clients(request):
             organization.plan_rank >= account_manager.DEDICATED_RANK
             and account_manager.manager_for(organization) is None
         )
+    # Super admins only: the people in each business, with their contact details.
+    show_contacts = request.user.is_superuser
+    if show_contacts:
+        from apps.organizations.models import Membership
+
+        people: dict = {}
+        for membership in (Membership.objects.filter(organization__in=page.object_list)
+                           .select_related("user").order_by("role", "user__full_name")):
+            people.setdefault(membership.organization_id, []).append(membership)
+        for organization in page.object_list:
+            organization.people = people.get(organization.pk, [])
     filtered = bool(query or plan or show)
     staff_access.log_list(request, "clients", count=len(page.object_list), searched=filtered)
+    if show_contacts:
+        from apps.audit import services as audit_service
+
+        audit_service.record(action="staff.client_contacts_viewed", actor=request.user, resource_type="list",
+                             resource_id="clients", metadata={"businesses": len(page.object_list)})
     base = _clients_query_string({"q": query, "plan": plan, "show": show})
     return render(request, "banda/staff/clients.html", {
         "page": page,
@@ -536,6 +552,7 @@ def clients(request):
         "can_manage": has_perm(request.user, CLIENT_MANAGE),
         "managers": list(account_manager.eligible_managers()) if has_perm(request.user, CLIENT_MANAGE) else [],
         "pilot": pilot.summary(),
+        "show_contacts": show_contacts,
     })
 
 

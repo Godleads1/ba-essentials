@@ -22,11 +22,24 @@
   <div class="panel">
     <div class="table-wrap">
       <table class="data-table">
-        <thead><tr><th>Organization</th><th>Status</th><th>Plan</th><th>Account manager</th><th>Total requests</th><th>Open</th><th>Joined</th></tr></thead>
+        <thead><tr><th>Organization</th>{% if show_contacts %}<th>People <span class="font-normal normal-case text-ink-soft">(super admins only)</span></th>{% endif %}<th>Status</th><th>Plan</th><th>Account manager</th><th>Total requests</th><th>Open</th><th>Joined</th></tr></thead>
         <tbody>
           {% for organization in organizations %}
             <tr>
               <td class="font-medium text-ink">{{ organization.name }}</td>
+              {% if show_contacts %}
+                <td class="min-w-[16rem]">
+                  {% for m in organization.people %}
+                    <div class="{% if not forloop.first %}mt-2 border-t border-cream-line pt-2{% endif %} text-xs">
+                      <p class="font-semibold text-ink">{{ m.user.full_name|default:"No name given" }} <span class="font-normal text-ink-soft">· {{ m.get_role_display }}{% if not m.user.is_active %} · closed{% endif %}</span></p>
+                      <p class="break-all text-ink-muted">{{ m.user.email }}{% if not m.user.email_verified %} <span class="text-ink-soft">(not confirmed)</span>{% endif %}</p>
+                      {% if m.user.phone %}<p class="text-ink-muted">{{ m.user.phone }}{% if not m.user.phone_verified %} <span class="text-ink-soft">(not confirmed)</span>{% endif %}</p>{% endif %}
+                    </div>
+                  {% empty %}
+                    <span class="text-xs text-ink-soft">No one</span>
+                  {% endfor %}
+                </td>
+              {% endif %}
               <td>{% include "banda/staff/_status_badge.html" with status=organization.status %}</td>
               <td class="whitespace-nowrap text-ink-muted">{{ organization.current_plan.name|default:"No plan" }}</td>
               <td>
@@ -50,7 +63,7 @@
               <td class="whitespace-nowrap text-ink-muted">{{ organization.created_at|date:"j M Y" }}</td>
             </tr>
           {% empty %}
-            <tr><td colspan="7" class="px-5 py-10 text-center text-sm text-ink-muted">{% if filtered %}No clients match. Check the spelling, or <a class="font-semibold text-brand-navy" href="{% url 'staff-clients' %}">clear the search</a>.{% else %}No client organizations yet.{% endif %}</td></tr>
+            <tr><td colspan="{% if show_contacts %}8{% else %}7{% endif %}" class="px-5 py-10 text-center text-sm text-ink-muted">{% if filtered %}No clients match. Check the spelling, or <a class="font-semibold text-brand-navy" href="{% url 'staff-clients' %}">clear the search</a>.{% else %}No client organizations yet.{% endif %}</td></tr>
           {% endfor %}
         </tbody>
       </table>
