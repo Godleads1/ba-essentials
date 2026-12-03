@@ -55,6 +55,7 @@ class OutboxEvent(models.Model):
     class Topic(models.TextChoices):
         EMAIL = "email", "Email"
         NOTIFICATION = "notification", "Notification"
+        TEXT = "text", "Text or WhatsApp message"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     topic = models.CharField(max_length=32, choices=Topic.choices)

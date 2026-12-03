@@ -70,6 +70,15 @@ def whatsapp_enabled() -> bool:
     return sms_enabled() and bool(settings.TERMII_WHATSAPP_FROM)
 
 
+def whatsapp_notices_enabled() -> bool:
+    """WhatsApp messages that aren't sign-in codes (for example "we need more information").
+
+    WhatsApp only allows business-started messages through an approved template, set up in
+    Termii separately from sign-in codes. Off until TERMII_WHATSAPP_NOTICE_CHANNEL is set.
+    """
+    return whatsapp_enabled() and bool(getattr(settings, "TERMII_WHATSAPP_NOTICE_CHANNEL", ""))
+
+
 def _request(payload: dict) -> dict:
     base = settings.TERMII_BASE_URL.rstrip("/")
     if not base.startswith("https://"):
@@ -111,4 +120,14 @@ def send_whatsapp_code(to_e164: str, code: str) -> None:
     _request({
         "to": to_e164.lstrip("+"), "from": settings.TERMII_WHATSAPP_FROM, "sms": code,
         "type": "plain", "channel": settings.TERMII_WHATSAPP_CHANNEL,
+    })
+
+
+def send_whatsapp_notice(to_e164: str, text: str) -> None:
+    if not whatsapp_notices_enabled():
+        raise TermiiError("WhatsApp notices are not set up.")
+    _guard(to_e164)
+    _request({
+        "to": to_e164.lstrip("+"), "from": settings.TERMII_WHATSAPP_FROM, "sms": text,
+        "type": "plain", "channel": settings.TERMII_WHATSAPP_NOTICE_CHANNEL,
     })
