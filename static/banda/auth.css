@@ -101,3 +101,14 @@
 .errorlist { margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; font-weight: 500; color: #B42318; }
 .chan-sms-only .chan span { padding-inline: 10px; }
 .fit form.link-form { margin-top: 0; }
+
+/* Plan choice at sign-up and on the "Start your plan" page (PLAN_REQUIRED) */
+.plan-pick { display: block; cursor: pointer; }
+.plan-pick > span { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-radius: 14px; border: 1.5px solid #ECE5DA; background: #fff; padding: 14px 16px; transition: border-color .15s, background .15s; }
+.plan-pick:hover > span { border-color: #C9CCEB; }
+.plan-pick input:checked + span { border-color: #33397F; background: #ECEDF8; }
+.plan-pick input:focus-visible + span { outline: 2px solid #33397F; outline-offset: 2px; }
+.plan-pick .name { display: block; font-family: Lexend, Inter, system-ui, sans-serif; font-size: 16px; font-weight: 600; color: #1C1712; }
+.plan-pick .meta { display: block; margin-top: 2px; font-size: 13px; color: #6B6259; }
+.plan-pick .price { flex-shrink: 0; text-align: right; font-size: 15px; font-weight: 600; color: #33397F; font-variant-numeric: tabular-nums; }
+.plan-pick .price small { display: block; font-size: 12px; font-weight: 500; color: #6B6259; }

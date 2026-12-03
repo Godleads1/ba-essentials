@@ -6,7 +6,7 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.billing import pilot, plan_rules, pricing, renewals
 from apps.billing import services as billing
@@ -119,7 +119,6 @@ def plan_home(request):
             "extra_legal_fee": legal_fee,
             "extra_legal_currency": legal_currency,
             "can_buy": request.membership.role == "owner",
-            "plan_required": settings.PLAN_REQUIRED and subscription is None,
             "upgrades": billing.upgrade_options(request.organization),
             "legal_remaining": plan_rules.legal_reviews_remaining(request.organization),
             "legal_window_start": plan_rules.legal_window_start(subscription) if subscription else None,
@@ -298,14 +297,17 @@ def plan_checkout_return(request):
     if outcome not in ("disabled", "settled", "throttled", "not_yet"):
         attempt.refresh_from_db()
         attempt.invoice.refresh_from_db()
+    subscription = billing.active_subscription(request.organization)
     return render(
         request,
-        "banda/app/checkout_return.html",
+        # Before the first plan is active, the result is shown outside the app (PLAN_REQUIRED).
+        "banda/auth/checkout_return.html" if settings.PLAN_REQUIRED and subscription is None
+        else "banda/app/checkout_return.html",
         {
             "attempt": attempt,
             "invoice": attempt.invoice,
             "paid": attempt.invoice.status == "paid",
-            "subscription": billing.active_subscription(request.organization),
+            "subscription": subscription,
         },
     )
 
@@ -385,3 +387,61 @@ def _invoice_about(invoice) -> str:
         return f"{invoice.plan.name} plan, {'yearly' if invoice.interval == 'year' else 'monthly'}"
     return "Invoice"
 
+
+
+# ---------- PLAN_REQUIRED: choose and pay for a plan before the app opens ----------
+
+@client_required
+@require_http_methods(["GET", "POST"])
+def start_plan(request):
+    """The step after setting up the business: pay for the plan chosen at sign-up.
+
+    Shown outside the app (no menu). Once a plan is active the dashboard opens; until
+    then every client page leads here (apps/billing/middleware.py).
+    """
+    from apps.billing.models import InvoiceStatus
+
+    if billing.active_subscription(request.organization) is not None:
+        request.session.pop("chosen_plan", None)
+        return redirect("client-overview")
+    region = request.organization.region
+    plans, rate, rate_error = [], None, ""
+    for plan in Plan.objects.filter(is_active=True, price_minor__gt=0).order_by("rank", "price_minor"):
+        try:
+            monthly = pricing.plan_price(plan, region, "month", rate=rate)
+            yearly = pricing.plan_price(plan, region, "year", rate=monthly.rate)
+        except ValidationFailure as exc:
+            rate_error = exc.message
+            continue
+        rate = monthly.rate
+        plans.append((plan, monthly, yearly))
+    slugs = [p.slug for p, _, _ in plans]
+    chosen = request.POST.get("plan") or request.session.get("chosen_plan") or (slugs[0] if slugs else "")
+    if chosen not in slugs:
+        chosen = slugs[0] if slugs else ""
+    can_buy = request.membership.role == "owner"
+
+    if request.method == "POST":
+        if _checkout_limited(request):
+            return redirect("start-plan")
+        request.session["chosen_plan"] = chosen
+        try:
+            checkout_url = billing.start_plan_checkout(
+                organization=request.organization, membership=request.membership, plan_slug=chosen,
+                return_url=request.build_absolute_uri(reverse("plan-checkout-return")),
+                interval="year" if request.POST.get("interval") == "year" else "month",
+            )
+        except (ValidationFailure, PermissionFailure) as exc:
+            messages.error(request, exc.message)
+            return redirect("start-plan")
+        return redirect(checkout_url)  # an https address on the provider's own checkout host
+
+    renewal_invoice = Invoice.objects.filter(
+        organization=request.organization, status=InvoiceStatus.ISSUED, renews_period_end__isnull=False
+    ).order_by("-issued_at").first()
+    return render(request, "banda/auth/start_plan.html", {
+        "plans": plans, "chosen": chosen, "can_buy": can_buy, "rate_error": rate_error,
+        "payments_enabled": settings.PAYMENTS_ENABLED, "renewal_invoice": renewal_invoice,
+        "provider_name": "Paystack" if region == "ng" else "Flutterwave",
+        "support_email": settings.SUPPORT_EMAIL,
+    })

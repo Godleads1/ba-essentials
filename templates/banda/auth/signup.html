@@ -1,4 +1,5 @@
 {% extends "banda/auth/base.html" %}
+{% load ui %}
 {% block title %}Sign up{% endblock %}
 {% block fit %}{% endblock %}
 {% block form %}
@@ -36,6 +37,23 @@
                   <label class="chan"><input type="radio" name="channel" value="{{ value }}" class="sr-only" {% if form.channel.value == value or not form.channel.value and forloop.first %}checked{% endif %} /><span>{% if value == "sms" %}SMS{% else %}{{ label }}{% endif %}</span></label>
                 {% endfor %}
               </div>
+            </fieldset>
+          {% endif %}
+
+          {% if plans %}
+            <fieldset class="gap mt-6">
+              <legend class="block text-[14px] font-semibold">Choose your plan</legend>
+              <p class="mt-1 text-[13px] text-ink-muted">You&rsquo;ll pay for it after setting up your business, and your dashboard opens once it&rsquo;s paid.</p>
+              <div class="mt-3 grid gap-2">
+                {% for plan, price in plans %}
+                  <label class="plan-pick"><input type="radio" name="plan" value="{{ plan.slug }}" class="sr-only" {% if form.plan.value == plan.slug or not form.plan.value and forloop.first %}checked{% endif %} />
+                    <span><span><span class="name">{{ plan.name }}</span><span class="meta">{{ plan.monthly_task_allowance }} task{{ plan.monthly_task_allowance|pluralize }} a month</span></span>
+                    <span class="price">{{ price.amount_minor|money_minor:price.currency }}<small>a month</small></span></span>
+                  </label>
+                {% endfor %}
+              </div>
+              <p class="mt-2 text-[12.5px] text-ink-muted">Prices for Nigeria. Outside Nigeria, you&rsquo;ll see your price in US dollars before you pay. Yearly billing is offered at payment.</p>
+              {{ form.plan.errors }}
             </fieldset>
           {% endif %}
 

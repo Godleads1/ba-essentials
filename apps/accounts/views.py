@@ -62,7 +62,10 @@ def signup(request):
         return render(request, "banda/auth/signup.html", {"paused": True, "support_email": settings.SUPPORT_EMAIL},
                       status=503 if request.method == "POST" else 200)
     channels = codes.channels_offered_at_signup()
-    form = SignupForm(request.POST or None, channels=channels)
+    plans = _plans_to_choose()
+    form = SignupForm(request.POST or None, channels=channels, plans=[p for p, _ in plans],
+                      initial={"plan": request.GET.get("plan", "")})
+    context = {"form": form, "plans": plans}
     if request.method == "POST" and form.is_valid():
         try:
             pending = codes.register_client(
@@ -76,11 +79,29 @@ def signup(request):
             form.add_error(None, exc.message)
         except RateLimited as exc:
             form.add_error(None, exc.message)
-            return render(request, "banda/auth/signup.html", {"form": form}, status=429)
+            return render(request, "banda/auth/signup.html", context, status=429)
         else:
             request.session["pending_sign_in"] = pending
+            if form.cleaned_data.get("plan"):
+                request.session["chosen_plan"] = form.cleaned_data["plan"]  # paid after setting up the business
             return redirect("login-code")
-    return render(request, "banda/auth/signup.html", {"form": form})
+    return render(request, "banda/auth/signup.html", context)
+
+
+def _plans_to_choose():
+    """With PLAN_REQUIRED, the plans offered at sign-up with their Nigeria monthly price, smallest first."""
+    if not settings.PLAN_REQUIRED:
+        return []
+    from apps.billing import pricing
+    from apps.billing.models import Plan
+
+    offered = []
+    for plan in Plan.objects.filter(is_active=True, price_minor__gt=0).order_by("rank", "price_minor"):
+        try:
+            offered.append((plan, pricing.plan_price(plan, pricing.REGION_NIGERIA, "month")))
+        except ValidationFailure:
+            continue
+    return offered
 
 
 @require_http_methods(["GET", "POST"])

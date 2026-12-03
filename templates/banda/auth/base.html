@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="{% static 'banda/auth.css' %}" />
   <!-- The design preview's own stylesheet, used as built. Loaded last so utilities win. -->
   <link rel="stylesheet" href="{% static 'banda/app.css' %}" />
+  {% block head_extra %}{% endblock %}
 </head>
 
 <body class="bg-cream-light font-sans text-ink antialiased">

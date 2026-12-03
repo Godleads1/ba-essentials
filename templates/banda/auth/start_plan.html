@@ -1,0 +1,57 @@
+{% extends "banda/auth/base.html" %}
+{% load ui %}
+{% block title %}Start your plan{% endblock %}
+{% block fit %}{% endblock %}
+{% block form %}
+        <p class="text-[13px] font-semibold uppercase text-brand-orangeDark" style="letter-spacing:.14em">Last step</p>
+        <h2 class="mt-2 font-display text-[34px] font-semibold leading-tight tracking-[-0.02em] sm:text-[38px]">Start your plan</h2>
+        <p class="sub mt-1.5 text-[16.5px] text-ink-muted">Pay for your plan to open your {{ request.organization.name }} dashboard. It opens as soon as {{ provider_name }} confirms your payment.</p>
+        {% if messages %}<div class="mt-6 space-y-2">{% for m in messages %}<p class="rounded-xl {% if m.tags == 'error' %}bg-[#FDECEC] text-[#B42318]{% else %}bg-pill-navyBg text-brand-navy{% endif %} px-4 py-3 text-[14px]" role="status">{{ m }}</p>{% endfor %}</div>{% endif %}
+
+        {% if renewal_invoice and can_buy and payments_enabled %}
+          <div class="mt-7 rounded-2xl bg-pill-orangeBg px-4 py-4 text-[14px] text-brand-orangeDark">
+            <p>Your plan ended and invoice {{ renewal_invoice.number }} is waiting. Pay it to carry on where you left off.</p>
+            <form method="post" action="{% url 'invoice-checkout' invoice_id=renewal_invoice.pk %}" class="mt-3">{% csrf_token %}<button type="submit" class="submit flex w-full items-center justify-center rounded-xl bg-brand-cta py-3.5 text-[15px] font-semibold text-white hover:bg-brand-ctaDark">Pay {{ renewal_invoice.amount_minor|money_minor:renewal_invoice.currency }}</button></form>
+            <p class="mt-3 text-[13px]">Or choose a plan below instead.</p>
+          </div>
+        {% endif %}
+
+        {% if not can_buy %}
+          <p class="mt-8 rounded-2xl bg-pill-navyBg px-4 py-4 text-[14.5px] text-brand-navy">{{ request.organization.name }} doesn&rsquo;t have a plan yet. Ask the business owner to choose and pay for one; the dashboard opens for everyone once it&rsquo;s paid.</p>
+        {% elif not plans %}
+          <p class="mt-8 rounded-2xl bg-[#FDECEC] px-4 py-4 text-[14.5px] text-[#B42318]">{{ rate_error|default:"Plans aren't available just now." }} Please try again shortly, or email {{ support_email }}.</p>
+        {% else %}
+          <form method="post" class="mt-8" novalidate>
+            {% csrf_token %}
+            <fieldset>
+              <legend class="block text-[14px] font-semibold">Your plan</legend>
+              <div class="mt-3 grid gap-2">
+                {% for plan, monthly, yearly in plans %}
+                  <label class="plan-pick"><input type="radio" name="plan" value="{{ plan.slug }}" class="sr-only" {% if plan.slug == chosen %}checked{% endif %} />
+                    <span><span><span class="name">{{ plan.name }}</span><span class="meta">{{ plan.monthly_task_allowance }} task{{ plan.monthly_task_allowance|pluralize }} a month</span></span>
+                    <span class="price">{{ monthly.amount_minor|money_minor:monthly.currency }}<small>a month, or {{ yearly.amount_minor|money_minor:yearly.currency }} a year</small></span></span>
+                  </label>
+                {% endfor %}
+              </div>
+            </fieldset>
+
+            <fieldset class="mt-6">
+              <legend class="block text-[14px] font-semibold">Pay</legend>
+              <div class="mt-2 grid grid-cols-2 gap-2">
+                <label class="chan"><input type="radio" name="interval" value="month" class="sr-only" checked /><span>Monthly</span></label>
+                <label class="chan"><input type="radio" name="interval" value="year" class="sr-only" /><span>Yearly</span></label>
+              </div>
+            </fieldset>
+
+            {% if payments_enabled %}
+              <button type="submit" class="submit mt-7 flex w-full items-center justify-center gap-2.5 rounded-xl bg-brand-cta py-4 text-[15.5px] font-semibold text-white shadow-lg shadow-brand-orange/25 transition hover:bg-brand-ctaDark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange focus-visible:ring-offset-2">Continue to payment</button>
+              <p class="mt-2 text-center text-[13px] text-ink-muted">You&rsquo;ll pay securely on {{ provider_name }}, then come straight back here.</p>
+            {% else %}
+              <p class="mt-7 rounded-xl bg-pill-orangeBg px-4 py-3 text-[14px] text-brand-orangeDark">Payments aren&rsquo;t open yet. Please try again shortly.</p>
+            {% endif %}
+          </form>
+        {% endif %}
+
+        <p class="mt-8 text-center text-[13.5px] text-ink-muted">Need help, a copy of your data or to close your account? Email <span class="font-semibold text-brand-navy">{{ support_email }}</span>.</p>
+        <form method="post" action="{% url 'logout' %}" class="mt-4 text-center">{% csrf_token %}<button type="submit" class="text-[14px] font-semibold text-brand-navy underline-offset-4 hover:underline">Log out</button></form>
+{% endblock %}
