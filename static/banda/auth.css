@@ -39,6 +39,9 @@
        height, so it holds from short laptop windows (about 540px tall) upwards.
        Pages marked .fit (log in, codes) fit entirely with no scrolling at all. */
     @media (min-width: 1024px) {
+      /* The window itself never scrolls: anything added below the page (a browser
+         extension's bar, say) can't push it taller and bring up a scroll bar. */
+      body.auth-page { overflow: hidden; }
       .split { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
       .split > aside { min-height: 0; overflow: hidden; padding-block: clamp(18px, 4.2vh, 48px); }
       .split > main { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }

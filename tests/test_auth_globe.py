@@ -35,3 +35,12 @@ def test_globe_shows_on_phones_and_lets_the_page_scroll():
     with open(finders.find("banda/globe.js"), encoding="utf-8") as fh:
         js = fh.read()
     assert "IntersectionObserver" in js  # stops drawing once scrolled out of view
+
+
+def test_on_laptops_the_sign_in_window_itself_never_scrolls():
+    page = Client().get(reverse("login")).content.decode()
+    assert '<body class="auth-page ' in page
+    with open(finders.find("banda/auth.css"), encoding="utf-8") as fh:
+        css = fh.read()
+    laptop = css[css.index("@media (min-width: 1024px)"):]
+    assert "body.auth-page { overflow: hidden; }" in laptop  # only the form side scrolls
