@@ -34,6 +34,17 @@
     </div>
   </section>
 
+  {% if next_step.text %}
+    <section class="panel mt-4 border-l-4 border-l-brand-orange p-5" aria-labelledby="nextStepT">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h3 id="nextStepT" class="eyebrow">Next step</h3>
+        {% if next_step.yours %}<span class="badge bg-pill-greenBg text-pill-greenTx">You can do this</span>
+        {% elif next_step.who %}<span class="badge bg-pill-navyBg text-brand-navy">{{ next_step.who }}</span>{% endif %}
+      </div>
+      <p class="mt-2 text-sm font-semibold text-ink">{{ next_step.text }}</p>
+    </section>
+  {% endif %}
+
   <div class="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
     <div class="space-y-6">
       <section class="panel p-5">
@@ -52,23 +63,35 @@
         {% endif %}
       </section>
 
-      {% if "triage" in actions or "scope" in actions or "request_information" in actions %}
+      {% if can_fast_track or "triage" in actions or "scope" in actions or "request_information" in actions %}
         <section class="panel p-5">
-          <h3 class="text-sm font-semibold text-ink">Triage &amp; scoping</h3>
+          <h3 class="text-sm font-semibold text-ink">{% if can_fast_track and not fast_track_reason %}Start the work{% else %}Triage &amp; scoping{% endif %}</h3>
+          {% if can_fast_track and not fast_track_reason %}
+            <p class="mt-1 text-xs text-ink-muted">Covered by the client&rsquo;s plan, so it doesn&rsquo;t need scoping or a quote. Start now uses it from their plan and tells them work has started.</p>
+          {% endif %}
           <div class="mt-3 flex flex-wrap gap-2">
+            {% if can_fast_track and not fast_track_reason %}
+              <form method="post" action="{% url 'staff-task-fast-track' task_id=task.pk %}">
+                {% csrf_token %}
+                <button class="btn-next btn-sm">Start now: covered by plan</button>
+              </form>
+            {% endif %}
             {% if "triage" in actions %}
               <form method="post" action="{% url 'staff-task-triage' task_id=task.pk %}">
                 {% csrf_token %}
-                <button class="btn-next btn-sm">Start triage</button>
+                <button class="{% if can_fast_track and not fast_track_reason %}btn-outline{% else %}btn-next{% endif %} btn-sm">Start triage</button>
               </form>
             {% endif %}
             {% if "scope" in actions %}
               <form method="post" action="{% url 'staff-task-scope' task_id=task.pk %}">
                 {% csrf_token %}
-                <button class="btn-next btn-sm">Begin scoping</button>
+                <button class="{% if can_fast_track and not fast_track_reason %}btn-outline{% else %}btn-next{% endif %} btn-sm">Begin scoping</button>
               </form>
             {% endif %}
           </div>
+          {% if can_fast_track and fast_track_reason %}
+            <p class="help">Start now isn&rsquo;t available: {{ fast_track_reason }}</p>
+          {% endif %}
           {% if "request_information" in actions %}
             <form method="post" action="{% url 'staff-task-request-info' task_id=task.pk %}" class="mt-4 space-y-2">
               {% csrf_token %}
@@ -303,6 +326,13 @@
             </select>
             <input name="note" placeholder="Assignment note" class="w-full rounded-lg border border-cream-line px-2.5 py-2 text-sm">
             <button class="btn-next btn-sm w-full">Assign</button>
+          </form>
+        {% endif %}
+        {% if can_move_to_scoping %}
+          <form method="post" action="{% url 'staff-task-move-to-scoping' task_id=task.pk %}" class="mt-3">
+            {% csrf_token %}
+            <button class="btn-outline btn-sm w-full">Move to scoping</button>
+            <p class="help">Started on the fast track. If it needs a quote after all, this gives the plan allowance back.</p>
           </form>
         {% endif %}
       </section>

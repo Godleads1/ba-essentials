@@ -51,6 +51,8 @@ class Action(StrEnum):
     REQUEST_INFORMATION = "request_information"
     PROVIDE_INFORMATION = "provide_information"
     SCOPE = "scope"
+    FAST_TRACK = "fast_track"  # plan-covered work starts without Scoping or a quote
+    MOVE_TO_SCOPING = "move_to_scoping"  # undo a fast track before anyone is assigned
     SEND_QUOTE = "send_quote"
     QUOTE_ACCEPTED_COVERED = "quote_accepted_covered"
     QUOTE_ACCEPTED_PAYMENT_REQUIRED = "quote_accepted_payment_required"
@@ -96,6 +98,10 @@ RULES: dict[tuple[str, Action], Rule] = {
         TaskStatus.TRIAGE, (CLIENT_OWNER,)
     ),
     (TaskStatus.TRIAGE, Action.SCOPE): Rule(TaskStatus.SCOPING, (TASK_SCOPE,)),
+    # Fast track (apps/tasks/fast_track.py checks the plan covers it and reserves the allowance).
+    (TaskStatus.SUBMITTED, Action.FAST_TRACK): Rule(TaskStatus.READY_FOR_ASSIGNMENT, (TASK_TRIAGE,)),
+    (TaskStatus.TRIAGE, Action.FAST_TRACK): Rule(TaskStatus.READY_FOR_ASSIGNMENT, (TASK_TRIAGE,)),
+    (TaskStatus.READY_FOR_ASSIGNMENT, Action.MOVE_TO_SCOPING): Rule(TaskStatus.SCOPING, (TASK_SCOPE,)),
     (TaskStatus.SCOPING, Action.SEND_QUOTE): Rule(
         TaskStatus.AWAITING_CLIENT_APPROVAL, (QUOTE_SEND,)
     ),
@@ -210,7 +216,7 @@ def _resolve_target(task: Task, rule: Rule) -> str:
 # client, putting work on hold and cancelling still work, and so do verified
 # payment webhooks.
 PAUSED_ACTIONS = frozenset({
-    Action.TRIAGE, Action.SCOPE, Action.SEND_QUOTE, Action.QUOTE_ACCEPTED_COVERED,
+    Action.TRIAGE, Action.SCOPE, Action.FAST_TRACK, Action.SEND_QUOTE, Action.QUOTE_ACCEPTED_COVERED,
     Action.ASSIGN, Action.ACCEPT_ASSIGNMENT, Action.SUBMIT_FOR_REVIEW, Action.APPROVE,
     Action.REQUEST_REWORK, Action.RESUME_WORK, Action.RELEASE, Action.START_REVISION, Action.RESUME,
 })

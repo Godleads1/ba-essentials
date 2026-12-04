@@ -222,6 +222,11 @@ def task_detail(request, task_id):
     )
     can_quote = has_perm(request.user, QUOTE_SEND) and task.status == TaskStatus.SCOPING
     can_review = has_perm(request.user, REVIEW_DECIDE) and bool(pending_versions)
+    from apps.tasks import fast_track
+
+    from . import next_step
+
+    fast_track_reason = fast_track.why_not(task) if task.status in fast_track.START_STATUSES else ""
     return render(
         request,
         "banda/staff/task_detail.html",
@@ -230,6 +235,11 @@ def task_detail(request, task_id):
             "events": task.status_events.select_related("actor")[:50],
             "attachments": task.attachments.select_related("file").all(),
             "actions": actions,
+            "fast_track_reason": fast_track_reason,
+            "can_fast_track": Action.FAST_TRACK.value in actions,
+            "can_move_to_scoping": (Action.MOVE_TO_SCOPING.value in actions
+                                    and fast_track.was_fast_tracked(task)),
+            "next_step": next_step.for_task(task, actions, fast_track_reason),
             "assignment": assignment,
             "work_logs": assignment.work_logs.select_related("author")[:20] if assignment else [],
             "deliverable_versions": versions,
@@ -292,7 +302,8 @@ def _run(request, task_id, func):
     try:
         func(task)
     except DomainError as exc:
-        return handle_domain_error(request, exc, redirect_to="staff-task-detail")
+        # Back to this request with the reason shown (the name alone can't be reversed).
+        return handle_domain_error(request, exc, redirect_to=reverse("staff-task-detail", args=[task.pk]))
     return redirect("staff-task-detail", task_id=task.pk)
 
 
@@ -304,6 +315,30 @@ def triage(request, task_id):
     def action(task):
         transitions.transition(task=task, action=Action.TRIAGE, actor=request.user)
         messages.success(request, "Request moved into triage.")
+
+    return _run(request, task_id, action)
+
+
+@staff_required
+@require_POST
+def fast_track_start(request, task_id):
+    from apps.tasks import fast_track
+
+    def action(task):
+        fast_track.start(task, request.user)
+        messages.success(request, "Started: covered by the client's plan. Assign a specialist next.")
+
+    return _run(request, task_id, action)
+
+
+@staff_required
+@require_POST
+def fast_track_undo(request, task_id):
+    from apps.tasks import fast_track
+
+    def action(task):
+        fast_track.move_to_scoping(task, request.user)
+        messages.success(request, "Moved to scoping. The plan allowance was given back.")
 
     return _run(request, task_id, action)
 

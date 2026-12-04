@@ -16,6 +16,8 @@ urlpatterns = [
          name="staff-client-account-manager"),
     path("tasks/<uuid:task_id>/", views.task_detail, name="staff-task-detail"),
     path("tasks/<uuid:task_id>/triage/", views.triage, name="staff-task-triage"),
+    path("tasks/<uuid:task_id>/start-now/", views.fast_track_start, name="staff-task-fast-track"),
+    path("tasks/<uuid:task_id>/move-to-scoping/", views.fast_track_undo, name="staff-task-move-to-scoping"),
     path(
         "tasks/<uuid:task_id>/request-information/",
         views.request_information,
