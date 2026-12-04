@@ -1,0 +1,27 @@
+"""The sign-in and sign-up pages show the turning globe from our own static files (CSP: script-src 'self')."""
+from __future__ import annotations
+
+import pytest
+from django.contrib.staticfiles import finders
+from django.test import Client
+from django.urls import reverse
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.mark.parametrize("name", ["login", "signup"])
+def test_auth_pages_show_the_globe_from_our_own_files(name):
+    page = Client().get(reverse(name)).content.decode()
+    assert '<canvas id="globe"' in page and 'id="globe-ripples"' in page
+    assert "banda/globe-land.js" in page and "banda/globe.js" in page
+    assert page.index("banda/globe-land.js") < page.index("banda/globe.js")  # the land data loads first
+    assert "<script>" not in page  # no inline script: the CSP would block it
+
+
+def test_globe_files_exist_and_load_nothing_from_outside():
+    for name in ("banda/globe.js", "banda/globe-land.js"):
+        path = finders.find(name)
+        assert path
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        assert "http" not in text and "fetch(" not in text

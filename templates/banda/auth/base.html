@@ -18,14 +18,11 @@
 
     <aside class="relative overflow-hidden bg-cocoa-deep px-6 py-8 text-white sm:px-10 lg:px-14 lg:py-12">
       <div aria-hidden="true" class="grid-lines grid-lines--light pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_80%_75%_at_30%_40%,black,transparent_80%)]"></div>
-      <!-- rings and sun, cut off by the panel edge -->
-      <div aria-hidden="true" class="pointer-events-none absolute right-0 top-[38%] hidden translate-x-1/2 -translate-y-1/2 lg:block">
-        <span class="absolute left-1/2 top-1/2 h-[480px] w-[480px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand-orange/50"></span>
-        <span class="absolute left-1/2 top-1/2 h-[330px] w-[330px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand-orange/50"></span>
-        <span class="absolute left-1/2 top-1/2 h-[112px] w-[112px] -translate-x-[62%] -translate-y-1/2 rounded-full bg-brand-orange"></span>
-      </div>
+      <!-- turning globe, cut in half by the panel edge, with rings rippling out from it -->
+      <div id="globe-ripples" aria-hidden="true" class="globe-ripples"><span></span><span></span><span></span></div>
+      <canvas id="globe" class="globe" role="img" aria-label="A turning globe showing the continents"></canvas>
 
-      <div class="relative flex h-full flex-col">
+      <div class="aside-content relative flex h-full flex-col">
         <a href="{% url 'landing' %}" class="logo logo--light" style="font-size:44px" aria-label="banda, B and A Essentials, home">
           <span class="logo-word" aria-hidden="true"><span class="logo-b">b<i class="logo-dot"></i></span>anda</span>
           <span class="logo-tag" aria-hidden="true">B<span class="amp">&amp;</span>A ESSENTIALS</span>
@@ -85,6 +82,8 @@
     </main>
   </div>
   <script src="{% static 'banda/auth.js' %}"></script>
+  <script src="{% static 'banda/globe-land.js' %}" defer></script>
+  <script src="{% static 'banda/globe.js' %}" defer></script>
   <script src="{% static 'banda/password-toggle.js' %}" defer></script>
 </body>
 </html>
