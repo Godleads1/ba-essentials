@@ -1,18 +1,21 @@
 /* Dot globe: orange dot continents that turn on their own axis; drag to spin it any way.
-   Needs globe-land.js first. One per page: <canvas id="globe"> plus #globe-ripples.
+   Needs globe-land.js first. Each <canvas class="globe"> gets its own globe; its rings are the
+   element named by data-ripples (default #globe-ripples).
 
    Sign-in pages (dark panel, the default):
    - Laptops and desktops: centred on the right edge of the dark panel, half of it showing.
    - Phones and tablets: rising from the bottom of the dark band.
-   Landing page (data-theme="light" data-anchor="<selector>"): placed around the anchor
+   Landing page top (data-theme="light" data-anchor="<selector>"): placed around the anchor
    element (the "Your requests" card) inside the canvas's section, in deeper colours for the
    cream background; fainter on phones so the text over it stays easy to read.
+   Landing page "Where we work" (data-place="section"): the whole globe on the right of a dark
+   band on laptops, below the text on phones.
 
    Swiping left or right spins it; up and down still scrolls the page (touch-action: pan-y).
    Stops drawing while it is off screen. */
 (function () {
-  var canvas = document.getElementById('globe');
-  if (!canvas) return;
+  // Every <canvas class="globe"> on the page gets its own globe.
+  function setup(canvas) {
   var ctx = canvas.getContext('2d');
   var light = canvas.dataset.theme === 'light';
   var anchor = canvas.dataset.anchor ? document.querySelector(canvas.dataset.anchor) : null;
@@ -49,7 +52,7 @@
   var vel = [0, 0];           // extra turn from a drag, decaying back to the steady spin
   var dragging = false, last = null;
 
-  var ripples = document.getElementById('globe-ripples');
+  var ripples = document.getElementById(canvas.dataset.ripples || 'globe-ripples');
   var W, H, R, CX, CY, dpr, placed = '';
   function size() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -69,7 +72,11 @@
 
   function place() {
     var at = anchor && offsetIn(anchor, canvas.offsetParent);
-    if (at) {
+    if (canvas.dataset.place === 'section') {   // a section of its own: the whole globe shows
+      if (window.innerWidth >= 1024) { R = Math.min(H * 0.36, W * 0.2, 250); CX = W * 0.7; CY = H / 2; }
+      else { R = Math.min(W * 0.4, 160); CX = W / 2; CY = H - R - 36; }   // below the text
+      fade = 1;
+    } else if (at) {
       var w = anchor.offsetWidth, h = anchor.offsetHeight, top = at[1] - canvas.offsetTop;
       if (window.innerWidth >= 1024) {
         R = Math.min(w * 0.66, 280);
@@ -182,4 +189,7 @@
     }).observe(canvas);
   }
   start();
+  }
+  var all = document.querySelectorAll('canvas.globe');
+  for (var n = 0; n < all.length; n++) setup(all[n]);
 })();
