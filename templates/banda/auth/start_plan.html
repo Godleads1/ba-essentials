@@ -6,7 +6,6 @@
         <p class="text-[13px] font-semibold uppercase text-brand-orangeDark" style="letter-spacing:.14em">Last step</p>
         <h2 class="mt-2 font-display text-[34px] font-semibold leading-tight tracking-[-0.02em] sm:text-[38px]">Start your plan</h2>
         <p class="sub mt-1.5 text-[16.5px] text-ink-muted">Pay for your plan to open your {{ request.organization.name }} dashboard. It opens as soon as {{ provider_name }} confirms your payment.</p>
-        {% if messages %}<div class="mt-6 space-y-2">{% for m in messages %}<p class="rounded-xl {% if m.tags == 'error' %}bg-[#FDECEC] text-[#B42318]{% else %}bg-pill-navyBg text-brand-navy{% endif %} px-4 py-3 text-[14px]" role="status">{{ m }}</p>{% endfor %}</div>{% endif %}
 
         {% if renewal_invoice and can_buy and payments_enabled %}
           <div class="mt-7 rounded-2xl bg-pill-orangeBg px-4 py-4 text-[14px] text-brand-orangeDark">
