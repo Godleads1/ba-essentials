@@ -25,3 +25,13 @@ def test_globe_files_exist_and_load_nothing_from_outside():
         with open(path, encoding="utf-8") as fh:
             text = fh.read()
         assert "http" not in text and "fetch(" not in text
+
+
+def test_globe_shows_on_phones_and_lets_the_page_scroll():
+    with open(finders.find("banda/auth.css"), encoding="utf-8") as fh:
+        css = fh.read()
+    assert ".globe, .globe-ripples { display: none; }" not in css  # no longer hidden on phones
+    assert "touch-action: pan-y" in css  # swiping up and down still scrolls the page
+    with open(finders.find("banda/globe.js"), encoding="utf-8") as fh:
+        js = fh.read()
+    assert "IntersectionObserver" in js  # stops drawing once scrolled out of view
