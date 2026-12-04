@@ -350,6 +350,21 @@ The second command only shows what would be removed. If the counts look right, r
 with `--confirm delete-all-client-data`. It refuses while live payment keys are set or a
 business is under a legal hold, so it can't be used on real clients after launch.
 
+### Remove particular test businesses (after launch)
+
+```bash
+cd /opt/banda/deploy
+docker compose exec -T web python manage.py run_backups
+docker compose exec -T web python manage.py remove_test_business
+docker compose exec -T web python manage.py remove_test_business ade-clothe lanre-clothing
+```
+
+The first `remove_test_business` lists every business with its short name. The second shows
+what would be removed (the business, its requests, files and invoices, and client accounts that
+belong to no other business). If that looks right, run it again with
+`--confirm remove-these-businesses`. It refuses a business that has paid real money or is under a
+legal hold. Staff accounts are never touched.
+
 ## When something goes wrong
 
 | Problem | Try |
