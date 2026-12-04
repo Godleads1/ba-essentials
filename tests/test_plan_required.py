@@ -5,6 +5,7 @@ from datetime import timedelta
 
 import pytest
 from django.test import override_settings
+from django.urls import reverse
 from django.utils import timezone
 
 from apps.billing.models import PaymentAttempt, Subscription, SubscriptionStatus
@@ -146,3 +147,12 @@ def test_a_member_who_isnt_the_owner_is_told_to_ask_the_owner(organization, db):
     Membership.objects.create(organization=organization, user=member, role=MembershipRole.MEMBER)
     page = login_client(member).get("/app/start/").content.decode()
     assert "Ask the business owner" in page and "Continue to payment" not in page
+
+
+@override_settings(PLAN_REQUIRED=True, PAYMENTS_ENABLED=False)
+def test_a_notice_on_the_start_plan_page_shows_once(client, organization):
+    response = client.post(reverse("start-plan"), {"plan": "starter", "interval": "month"}, follow=True)
+    page = response.content.decode()
+    notices = [str(m) for m in response.context["messages"]]
+    assert notices, "expected a notice after a checkout that can't start"
+    assert page.count(notices[0].replace("'", "&#x27;")) + page.count(notices[0]) == 1
