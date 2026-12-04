@@ -148,13 +148,17 @@ def provide_information(task: Task, actor, information: str) -> Task:
     combined = "\n\n".join(
         part for part in (task.client_information, information) if part
     )
-    return transitions.transition(
+    task = transitions.transition(
         task=task,
         action=Action.PROVIDE_INFORMATION,
         actor=actor,
         reason="Client supplied requested information",
         fields={"client_information": combined, "needs_info_question": ""},
     )
+    from . import staff_alerts
+
+    staff_alerts.information_provided(task, actor)  # the asker, Operations and the specialist
+    return task
 
 
 def begin_scoping(task: Task, actor) -> Task:
