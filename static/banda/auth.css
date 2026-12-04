@@ -118,17 +118,22 @@
 .plan-pick .price { flex-shrink: 0; text-align: right; font-size: 15px; font-weight: 600; color: #33397F; font-variant-numeric: tabular-nums; }
 .plan-pick .price small { display: block; font-size: 12px; font-weight: 500; color: #6B6259; }
 
-/* ---------- globe and rippling rings on the left panel (laptops and desktops only) ---------- */
-.globe, .globe-ripples { display: none; }
+/* ---------- globe and rippling rings on the dark panel ---------- */
+/* Laptops and desktops: centred on the panel's right edge. Phones and tablets: rising from
+   the bottom of the dark band, which gets extra room underneath for it. */
+.globe { display: block; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
+.globe-ripples { display: block; position: absolute; inset: 0; pointer-events: none; }
+/* the text sits over the globe but lets drags through; links still work */
+.split > aside .aside-content { pointer-events: none; }
+.split > aside .aside-content a { pointer-events: auto; }
+@media (max-width: 1023.98px) {
+  .split > aside { padding-bottom: calc(min(36vw, 150px) + 28px); }
+}
 @media (min-width: 1024px) {
-  .globe { display: block; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
-  .globe-ripples { display: block; position: absolute; inset: 0; pointer-events: none; }
-  /* the text sits over the globe but lets drags through; links still work */
-  .split > aside .aside-content { pointer-events: none; }
-  .split > aside .aside-content a { pointer-events: auto; }
+  .globe { touch-action: none; }
 }
 .globe-ripples > span {
-  position: absolute; left: 100%; top: 56%;
+  position: absolute; left: var(--cx, 100%); top: var(--cy, 56%);
   width: var(--d, 460px); height: var(--d, 460px);
   border: 1px solid rgba(217, 102, 46, .6); border-radius: 50%;
   transform: translate(-50%, -50%); opacity: 0;

@@ -1,5 +1,9 @@
 /* Sign-in globe: orange dot continents that turn on their own axis; drag to spin it any way.
-   Needs globe-land.js first. Shown on laptop and desktop screens only (see auth.css). */
+   Needs globe-land.js first.
+   - Laptops and desktops: centred on the right edge of the dark panel, half of it showing.
+   - Phones and tablets: rising from the bottom of the dark band. Swiping left or right spins
+     it; up and down still scrolls the page (touch-action: pan-y in auth.css).
+   Stops drawing while it is off screen. */
 (function () {
   var canvas = document.getElementById('globe');
   if (!canvas) return;
@@ -43,9 +47,18 @@
     var box = canvas.getBoundingClientRect();
     W = box.width; H = box.height;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-    R = Math.max(120, Math.min(H * 0.27, W * 0.27, 230));
-    CX = W; CY = H * 0.56;     // centred on the panel edge, so half of it shows
-    if (ripples) ripples.style.setProperty('--d', (R * 2 * 1.04) + 'px');  // ripples start at the globe's edge
+    if (window.innerWidth >= 1024) {
+      R = Math.max(120, Math.min(H * 0.27, W * 0.27, 230));
+      CX = W; CY = H * 0.56;   // centred on the panel edge, so half of it shows
+    } else {
+      R = Math.min(W * 0.36, 150);
+      CX = W / 2; CY = H;      // rising from the bottom of the dark band
+    }
+    if (ripples) {             // ripples start at the globe's edge, from its centre
+      ripples.style.setProperty('--d', (R * 2 * 1.04) + 'px');
+      ripples.style.setProperty('--cx', CX + 'px');
+      ripples.style.setProperty('--cy', CY + 'px');
+    }
   }
 
   function draw() {
@@ -71,7 +84,7 @@
       if (s[2] < 0.2) continue;
       var x = CX + s[0] * R, y = CY - s[1] * R;
       var half = ctx.measureText(names[j].text).width / 2;
-      if (x + half > W - 6) continue;   // would be cut by the panel edge
+      if (x + half > W - 6 || x - half < 6 || y > H - 8) continue;   // would be cut by an edge
       var alpha = Math.min(1, (s[2] - 0.2) / 0.3);
       ctx.shadowColor = 'rgba(28,23,18,0.95)'; ctx.shadowBlur = 6;
       ctx.fillStyle = 'rgba(253,251,246,' + alpha.toFixed(3) + ')';
@@ -91,8 +104,13 @@
         var k = Math.pow(0.04, dt); vel[0] *= k; vel[1] *= k;
       }
     }
-    if (W > 0) draw();         // hidden on phones: nothing to draw
-    requestAnimationFrame(frame);
+    draw();
+    if (visible) requestAnimationFrame(frame); else running = false;
+  }
+  var visible = true, running = false;
+  function start() {
+    if (running || !visible) return;
+    running = true; prev = performance.now(); requestAnimationFrame(frame);
   }
 
   function inside(e) {
@@ -104,7 +122,7 @@
     if (!dragging) return;
     var dx = e.clientX - last[0], dy = e.clientY - last[1], t = performance.now(), dtt = Math.max(1, t - last[2]);
     last = [e.clientX, e.clientY, t];
-    var ax = dx / R, ay = dy / R;                                      // screen-space drag
+    var ax = dx / R, ay = e.pointerType === 'touch' ? 0 : dy / R;     // touch: sideways only, so scrolling still works
     q = qnorm(qmul(qaxis(0, 1, 0, ax), q));
     q = qnorm(qmul(qaxis(1, 0, 0, ay), q));
     vel = [ax * 1000 / dtt, ay * 1000 / dtt];
@@ -119,5 +137,11 @@
   canvas.addEventListener('pointercancel', release);
   window.addEventListener('resize', size);
   size();
-  requestAnimationFrame(frame);
+  if ('IntersectionObserver' in window) {   // pause while scrolled out of view
+    new IntersectionObserver(function (entries) {
+      visible = entries[0].isIntersecting;
+      start();
+    }).observe(canvas);
+  }
+  start();
 })();
