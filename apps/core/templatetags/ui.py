@@ -196,3 +196,15 @@ def edit_deadline(message):
     from apps.communications.services import edit_deadline as deadline
 
     return deadline(message)
+
+
+@register.filter
+def money_short(value, currency="NGN"):
+    """A price for plan cards: ₦65,000 or $45, with kobo or cents only when there are any."""
+    try:
+        amount = int(value)
+    except (TypeError, ValueError):
+        return "—"
+    symbol = {"NGN": "₦", "USD": "$"}.get(currency, f"{currency} ")
+    whole, minor = divmod(amount, 100)
+    return f"{symbol}{whole:,}" if minor == 0 else f"{symbol}{amount / 100:,.2f}"

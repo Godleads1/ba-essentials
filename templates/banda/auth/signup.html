@@ -48,7 +48,7 @@
                 {% for plan, price in plans %}
                   <label class="plan-pick"><input type="radio" name="plan" value="{{ plan.slug }}" class="sr-only" {% if form.plan.value == plan.slug or not form.plan.value and forloop.first %}checked{% endif %} />
                     <span><span><span class="name">{{ plan.name }}</span><span class="meta">{{ plan.monthly_task_allowance }} task{{ plan.monthly_task_allowance|pluralize }} a month</span></span>
-                    <span class="price">{{ price.amount_minor|money_minor:price.currency }}<small>a month</small></span></span>
+                    <span class="price">{{ price.amount_minor|money_short:price.currency }}<small>a month</small></span></span>
                   </label>
                 {% endfor %}
               </div>
