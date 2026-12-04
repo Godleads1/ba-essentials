@@ -29,7 +29,7 @@
                 {% for plan, monthly, yearly in plans %}
                   <label class="plan-pick"><input type="radio" name="plan" value="{{ plan.slug }}" class="sr-only" {% if plan.slug == chosen %}checked{% endif %} />
                     <span><span><span class="name">{{ plan.name }}</span><span class="meta">{{ plan.monthly_task_allowance }} task{{ plan.monthly_task_allowance|pluralize }} a month</span></span>
-                    <span class="price">{{ monthly.amount_minor|money_minor:monthly.currency }}<small>a month, or {{ yearly.amount_minor|money_minor:yearly.currency }} a year</small></span></span>
+                    <span class="price">{{ monthly.amount_minor|money_short:monthly.currency }}<small>a month, or {{ yearly.amount_minor|money_short:yearly.currency }} a year</small></span></span>
                   </label>
                 {% endfor %}
               </div>
