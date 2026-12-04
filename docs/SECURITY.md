@@ -125,7 +125,25 @@ check the site. Write the date in the log below.
 | Server SSH keys | When a person or computer changes | Remove the old key from `~/.ssh/authorized_keys` | Nobody |
 | Staff passwords | Not on a schedule (NCSC/NIST advice) | Only after a suspected leak; two-factor is always required | That staff member |
 
-Rotation log (date, secret, who): *none yet; the first rotations are due 12 months after launch.*
+Rotation log (date, secret, who):
+
+| Date | Secret | Why | Who | Notes |
+| --- | --- | --- | --- | --- |
+| 2026-12-04 | `DJANGO_SECRET_KEY` | Pasted in a chat | Owner, on the server | Generated on the server with `openssl rand -hex 48`; everyone signed out once. No staff secrets were still under the old derived key (checked first). |
+| 2026-12-04 | `POSTGRES_PASSWORD`, `BANDA_OWNER_PASSWORD`, `BANDA_APP_PASSWORD` | Pasted in a chat | Owner, on the server | New values written to `.env` first, then `ALTER ROLE` for postgres, banda_owner and banda_app, then web restarted. `migrate` confirmed the owner password. |
+| 2026-12-04 | `REDIS_PASSWORD` | Pasted in a chat | Owner, on the server | Redis and web recreated together. |
+| 2026-12-04 | `MFA_ENCRYPTION_KEY` | Pasted in a chat | Owner, on the server | Every stored authenticator secret (5) re-encrypted under the new key in one transaction before the switch, so nobody had to enrol again. |
+
+The values never appeared in chat or in this repository. The pre-rotation copy of `.env` was
+shredded once the site was checked. Secrets further down `.env` (payments, email, text
+messages, backups, storage) were not exposed and were not rotated.
+
+**Rotating `MFA_ENCRYPTION_KEY` without re-enrolment** (as done above): add the new key as
+`MFA_ENCRYPTION_KEY_NEXT`, re-encrypt every `mfa_secret_encrypted` with it in one transaction
+(decrypting with the current key), then make it `MFA_ENCRYPTION_KEY`, remove the `_NEXT` line
+and restart the web container straight away. Authenticator codes fail only between the
+re-encryption and the restart. If the current key itself is lost, staff must reset two-factor
+and enrol again instead.
 
 ## Authorization and tenancy
 
