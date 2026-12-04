@@ -25,6 +25,18 @@
 			read_timeout 70s
 		}
 	}
+	# When the app can't answer (restarting during a deploy, or stopped), show our own page
+	# instead of an empty error or Cloudflare's. Nothing about the server is revealed.
+	handle_errors 502 503 504 {
+		root * /srv/errors
+		rewrite * /unavailable.html
+		header -Server
+		header Cache-Control "no-store"
+		header Retry-After "60"
+		file_server {
+			status 503
+		}
+	}
 }
 
 www.{$DOMAIN} {

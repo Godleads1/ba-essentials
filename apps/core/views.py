@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 
 from django.contrib import messages
 from django.db import connection
@@ -9,6 +10,8 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_safe
 
 from .exceptions import DomainError
+
+logger = logging.getLogger("ba.core")
 
 
 @require_GET
@@ -131,8 +134,32 @@ def not_found_view(request, exception=None):
     return render(request, "errors/404.html", {}, status=404)
 
 
+def bad_request_view(request, exception=None):
+    return render(request, "errors/400.html", {}, status=400)
+
+
+# Shown if even the styled error page can't be drawn (the database is down, say): plain,
+# self-contained, and never includes anything about the error itself.
+FALLBACK_500 = (
+    '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+    '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">'
+    "<title>Something went wrong · banda — B &amp; A Essentials</title></head>"
+    '<body style="margin:0;min-height:100vh;display:grid;place-items:center;padding:40px 20px;background:#F5F0E8;'
+    'color:#1C1712;font:15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;text-align:center">'
+    '<main style="max-width:460px"><p style="font-weight:800;font-size:30px;margin:0">banda</p>'
+    '<h1 style="font-size:24px;margin:20px 0 0">Something went wrong</h1>'
+    '<p style="color:#5C534A">The team has been told. Please try again in a minute.</p>'
+    '<p style="color:#8A8178;font-size:13px">If this keeps happening, email support@bandaessentials.com</p>'
+    '<p><a href="/" style="color:#C1572A;font-weight:600">Home</a></p></main></body></html>'
+)
+
+
 def server_error_view(request):
-    return render(request, "errors/500.html", {}, status=500)
+    try:
+        return render(request, "errors/500.html", {}, status=500)
+    except Exception:  # the page's own layout failed too; still show nothing technical
+        logger.exception("error_page_failed")
+        return HttpResponse(FALLBACK_500, status=500)
 
 
 def handle_domain_error(request, error: DomainError, *, redirect_to: str):
