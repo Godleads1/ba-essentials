@@ -1,6 +1,13 @@
-"""Remove every client business and client account: a one-off clean-up of test data before launch.
+"""Remove client test data.
 
-Run by `manage.py remove_client_data`. Staff accounts (anyone with a staff role, Django staff or
+- `run()` (manage.py remove_client_data): every client business and client account, a one-off
+  clean-up before launch.
+- `run(slugs=[...])` (manage.py remove_test_business): only the named test businesses, and the
+  client accounts that belong to no other business. Safe after launch because it refuses any
+  business that has paid real money (a paid invoice or a successful payment above zero), so
+  financial records are never removed.
+
+Both are run by management commands. Staff accounts (anyone with a staff role, Django staff or
 superuser) are never touched, nor are plans, the service catalogue, website content or settings.
 
 Safety:
@@ -88,19 +95,47 @@ def _delete(queryset, counts: Counter, depth: int = 0) -> None:
         return
 
 
-def run(*, commit: bool = False) -> dict:
-    """Remove all client data. Returns {"counts": {...}, "files": n, "kept_staff": n, "committed": bool}."""
+def _paid_real_money(organizations) -> list[str]:
+    from apps.billing.models import Invoice, InvoiceStatus, PaymentAttempt, PaymentStatus
+
+    paid = set(Invoice.objects.filter(organization__in=organizations, status=InvoiceStatus.PAID,
+                                      amount_minor__gt=0).values_list("organization__name", flat=True))
+    paid |= set(PaymentAttempt.objects.filter(
+        invoice__organization__in=organizations, amount_minor__gt=0,
+        status__in=[PaymentStatus.SUCCEEDED, PaymentStatus.REFUND_DUE],
+    ).values_list("invoice__organization__name", flat=True))
+    return sorted(paid)
+
+
+def run(*, commit: bool = False, slugs: list[str] | None = None) -> dict:
+    """Remove client data: everything, or only the businesses named by slug.
+    Returns {"businesses": n, "names": [...], "people": n, "counts": {...}, "files": n,
+    "kept_staff": n, "committed": bool}."""
     from apps.accounts import services as account_services
     from apps.accounts.models import User, UserSession
     from apps.core.models import OutboxEvent
     from apps.files.models import PrivateFile
-    from apps.organizations.models import Organization
+    from apps.organizations.models import Membership, Organization
 
-    live = _live_keys()
-    if live:
-        raise Refused(f"Live payment keys are set ({' and '.join(live)}). This clean-up is for test data "
-                      "before launch only; nothing was changed.")
-    if Organization.objects.filter(legal_hold=True).exists():
+    if slugs is None:
+        live = _live_keys()
+        if live:
+            raise Refused(f"Live payment keys are set ({' and '.join(live)}). This clean-up is for test data "
+                          "before launch only; nothing was changed. To remove particular test businesses, "
+                          "use remove_test_business.")
+        chosen = Organization.objects.all()
+    else:
+        slugs = sorted({s.strip().lower() for s in slugs if s.strip()})
+        if not slugs:
+            raise Refused("Name at least one business; nothing was changed.")
+        chosen = Organization.objects.filter(slug__in=slugs)
+        missing = sorted(set(slugs) - set(chosen.values_list("slug", flat=True)))
+        if missing:
+            raise Refused(f"No business with the short name {', '.join(missing)}; nothing was changed.")
+        paid = _paid_real_money(chosen)
+        if paid:
+            raise Refused(f"{', '.join(paid)} paid real money, so its records must be kept; nothing was changed.")
+    if chosen.filter(legal_hold=True).exists():
         raise Refused("A business is under a legal hold; nothing was changed.")
 
     storage_keys: list[str] = []
@@ -113,13 +148,19 @@ def run(*, commit: bool = False) -> dict:
     pre_delete.connect(remember_file, sender=PrivateFile, weak=False, dispatch_uid="client_cleanup_files")
     try:
         with transaction.atomic():
+            org_ids = list(chosen.values_list("pk", flat=True))
+            names = sorted(chosen.values_list("name", flat=True))
             users = client_users()
-            emails = {e.lower() for e in users.values_list("email", flat=True)}
-            sessions = list(UserSession.objects.filter(user__in=users).values_list("session_key", flat=True))
-            businesses = Organization.objects.count()
+            if slugs is not None:  # only people with no business left once these are gone
+                users = users.filter(memberships__organization__in=org_ids).exclude(
+                    memberships__in=Membership.objects.exclude(organization__in=org_ids)).distinct()
+            user_ids = list(users.values_list("pk", flat=True))
+            emails = {e.lower() for e in User.objects.filter(pk__in=user_ids).values_list("email", flat=True)}
+            sessions = list(UserSession.objects.filter(user__in=user_ids).values_list("session_key", flat=True))
+            businesses = len(org_ids)
 
-            _delete(Organization.objects.all(), counts)
-            _delete(client_users(), counts)
+            _delete(Organization.objects.filter(pk__in=org_ids), counts)
+            _delete(User.objects.filter(pk__in=user_ids), counts)
             account_services._end_django_sessions(sessions)
 
             pending = 0
@@ -132,11 +173,15 @@ def run(*, commit: bool = False) -> dict:
             counts["core.outboxevent (unsent emails to removed people)"] += pending
 
             kept_staff = User.objects.exclude(pk__in=client_users()).count()
-            result = {"businesses": businesses, "people": len(emails), "counts": dict(sorted(counts.items())),
-                      "files": len(storage_keys), "kept_staff": kept_staff, "committed": commit}
-            audit_service.record(action="data.client_data_removed", resource_type="system",
-                                 metadata={"businesses": businesses, "people": len(emails),
-                                           "files": len(storage_keys)})
+            result = {"businesses": businesses, "names": names, "people": len(emails),
+                      "counts": dict(sorted(counts.items())), "files": len(storage_keys),
+                      "kept_staff": kept_staff, "committed": commit}
+            metadata = {"businesses": businesses, "people": len(emails), "files": len(storage_keys)}
+            if slugs is not None:
+                metadata["slugs"] = ", ".join(slugs)
+            audit_service.record(
+                action="data.client_data_removed" if slugs is None else "data.test_business_removed",
+                resource_type="system", metadata=metadata)
             if not commit:
                 raise _RolledBack
             keys = list(storage_keys)
