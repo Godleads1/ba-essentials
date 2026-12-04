@@ -117,3 +117,34 @@
 .plan-pick .meta { display: block; margin-top: 2px; font-size: 13px; color: #6B6259; }
 .plan-pick .price { flex-shrink: 0; text-align: right; font-size: 15px; font-weight: 600; color: #33397F; font-variant-numeric: tabular-nums; }
 .plan-pick .price small { display: block; font-size: 12px; font-weight: 500; color: #6B6259; }
+
+/* ---------- globe and rippling rings on the left panel (laptops and desktops only) ---------- */
+.globe, .globe-ripples { display: none; }
+@media (min-width: 1024px) {
+  .globe { display: block; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  .globe-ripples { display: block; position: absolute; inset: 0; pointer-events: none; }
+  /* the text sits over the globe but lets drags through; links still work */
+  .split > aside .aside-content { pointer-events: none; }
+  .split > aside .aside-content a { pointer-events: auto; }
+}
+.globe-ripples > span {
+  position: absolute; left: 100%; top: 56%;
+  width: var(--d, 460px); height: var(--d, 460px);
+  border: 1px solid rgba(217, 102, 46, .6); border-radius: 50%;
+  transform: translate(-50%, -50%); opacity: 0;
+  animation: globe-ripple 6s cubic-bezier(.3, .45, .5, 1) infinite;
+}
+.globe-ripples > span:nth-child(1) { animation-delay: -4s; }
+.globe-ripples > span:nth-child(2) { animation-delay: -2s; }
+@keyframes globe-ripple {
+  0%   { width: var(--d, 460px); height: var(--d, 460px); opacity: 0; }
+  6%   { opacity: .9; }
+  55%  { opacity: .5; }
+  100% { width: calc(var(--d, 460px) * 2.3); height: calc(var(--d, 460px) * 2.3); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .globe-ripples > span { animation: none; opacity: .5; }
+  .globe-ripples > span:nth-child(1) { width: calc(var(--d, 460px) * 1.32); height: calc(var(--d, 460px) * 1.32); }
+  .globe-ripples > span:nth-child(2) { width: calc(var(--d, 460px) * 1.68); height: calc(var(--d, 460px) * 1.68); }
+  .globe-ripples > span:nth-child(3) { display: none; }
+}
