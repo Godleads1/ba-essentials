@@ -40,6 +40,7 @@ urlpatterns = [
     path("<slug:slug>/", website_views.page, name="website-page"),
 ]
 
+handler400 = "apps.core.views.bad_request_view"
 handler403 = "apps.core.views.permission_denied_view"
 handler404 = "apps.core.views.not_found_view"
 handler500 = "apps.core.views.server_error_view"
