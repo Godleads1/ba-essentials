@@ -53,12 +53,15 @@
   <main id="main">
     <!-- ===================== HERO ===================== -->
     <section id="top" class="relative overflow-hidden bg-cream">
+      <!-- turning dot globe behind the requests card, with rings rippling out (globe.js) -->
+      <div id="globe-ripples" aria-hidden="true" class="globe-ripples"><span></span><span></span><span></span></div>
+      <canvas id="globe" class="globe" data-theme="light" data-anchor="#hero-card" role="img" aria-label="A turning globe showing the continents"></canvas>
       <!-- decorative background -->
       <div aria-hidden="true" class="pointer-events-none absolute -right-40 -top-48 h-[520px] w-[520px] rounded-full bg-brand-orange/[.13] blur-3xl"></div>
       <div aria-hidden="true" class="pointer-events-none absolute -bottom-48 left-1/4 h-[420px] w-[420px] rounded-full bg-brand-navy/[.08] blur-3xl"></div>
       <div aria-hidden="true" class="grid-lines grid-fade pointer-events-none absolute inset-0"></div>
 
-      <div class="relative mx-auto grid max-w-site items-center gap-14 px-5 pb-16 pt-12 lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:px-0 lg:pb-[88px] lg:pt-[76px]">
+      <div class="hero-grid relative mx-auto grid max-w-site items-center gap-14 px-5 pb-16 pt-12 lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:px-0 lg:pb-[88px] lg:pt-[76px]">
         <div class="hero-seq">
           <span style="--i:0" class="hs inline-flex items-center gap-2 rounded-full border border-brand-orange/20 bg-pill-orangeBg px-4 py-2 text-[11px] font-bold tracking-[0.12em] text-ink">
             <span class="relative flex h-1.5 w-1.5"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-orange opacity-60"></span><span class="relative h-1.5 w-1.5 rounded-full bg-brand-orange"></span></span>
@@ -93,12 +96,12 @@
         </div>
 
         <!-- Requests preview (illustrative) -->
-        <div class="reveal relative mt-4 min-w-0 lg:mt-0 lg:pl-6" style="transition-delay:.45s" role="group" aria-label="Example of the client dashboard: three requests with their statuses, and a note that deliverables are reviewed by a person before delivery">
+        <div class="hero-card reveal relative mt-4 min-w-0 lg:mt-0 lg:pl-6" style="transition-delay:.45s" role="group" aria-label="Example of the client dashboard: three requests with their statuses, and a note that deliverables are reviewed by a person before delivery">
           <!-- tilted backing panel -->
           <div aria-hidden="true" class="absolute -right-2 bottom-1 left-6 top-6 rotate-[4deg] rounded-3xl bg-brand-navy lg:-right-4 lg:left-14"></div>
           <div aria-hidden="true" class="absolute -right-3 -top-4 h-20 w-20 rounded-2xl border-2 border-dashed border-brand-orange/40"></div>
 
-          <div class="relative rounded-2xl border border-cream-line bg-white p-5 shadow-[0_30px_70px_-30px_rgba(28,23,18,0.45)] sm:p-6">
+          <div id="hero-card" class="relative rounded-2xl border border-cream-line bg-white p-5 shadow-[0_30px_70px_-30px_rgba(28,23,18,0.45)] sm:p-6">
             <div class="mb-4 flex items-center justify-between">
               <div class="flex items-center gap-2.5">
                 <span class="grid h-8 w-8 place-items-center rounded-lg bg-brand-navy text-white"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-layout-list h-4 w-4"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect><path d="M14 4h7"></path><path d="M14 9h7"></path><path d="M14 15h7"></path><path d="M14 20h7"></path></svg></span>

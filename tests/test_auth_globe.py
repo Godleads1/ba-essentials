@@ -44,3 +44,11 @@ def test_on_laptops_the_sign_in_window_itself_never_scrolls():
         css = fh.read()
     laptop = css[css.index("@media (min-width: 1024px)"):]
     assert "body.auth-page { overflow: hidden; }" in laptop  # only the form side scrolls
+
+
+def test_landing_page_shows_the_light_globe_behind_the_requests_card():
+    page = Client().get(reverse("landing")).content.decode()
+    assert '<canvas id="globe" class="globe" data-theme="light" data-anchor="#hero-card"' in page
+    assert 'id="hero-card"' in page and 'id="globe-ripples"' in page
+    assert page.index("banda/globe-land.js") < page.index("banda/globe.js")
+    assert "<script>" not in page  # no inline script: the CSP would block it

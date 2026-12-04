@@ -1,13 +1,22 @@
-/* Sign-in globe: orange dot continents that turn on their own axis; drag to spin it any way.
-   Needs globe-land.js first.
+/* Dot globe: orange dot continents that turn on their own axis; drag to spin it any way.
+   Needs globe-land.js first. One per page: <canvas id="globe"> plus #globe-ripples.
+
+   Sign-in pages (dark panel, the default):
    - Laptops and desktops: centred on the right edge of the dark panel, half of it showing.
-   - Phones and tablets: rising from the bottom of the dark band. Swiping left or right spins
-     it; up and down still scrolls the page (touch-action: pan-y in auth.css).
+   - Phones and tablets: rising from the bottom of the dark band.
+   Landing page (data-theme="light" data-anchor="<selector>"): placed around the anchor
+   element (the "Your requests" card) inside the canvas's section, in deeper colours for the
+   cream background; fainter on phones so the text over it stays easy to read.
+
+   Swiping left or right spins it; up and down still scrolls the page (touch-action: pan-y).
    Stops drawing while it is off screen. */
 (function () {
   var canvas = document.getElementById('globe');
   if (!canvas) return;
   var ctx = canvas.getContext('2d');
+  var light = canvas.dataset.theme === 'light';
+  var anchor = canvas.dataset.anchor ? document.querySelector(canvas.dataset.anchor) : null;
+  var fade = 1;               // 1 = full strength; lower on phones for the landing page
   var land = window.BANDA_LAND || [];
   var labels = [
     ['Africa', 4, 20], ['Europe', 52, 18], ['Asia', 46, 92], ['North America', 46, -102],
@@ -41,20 +50,46 @@
   var dragging = false, last = null;
 
   var ripples = document.getElementById('globe-ripples');
-  var W, H, R, CX, CY, dpr;
+  var W, H, R, CX, CY, dpr, placed = '';
   function size() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     var box = canvas.getBoundingClientRect();
     W = box.width; H = box.height;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-    if (window.innerWidth >= 1024) {
+    place();
+  }
+
+  // Where the anchor element sits inside the canvas's box, ignoring CSS transforms (the
+  // card slides in as the page loads; this is where it ends up).
+  function offsetIn(el, box) {
+    var x = 0, y = 0;
+    while (el && el !== box) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+    return el === box ? [x, y] : null;
+  }
+
+  function place() {
+    var at = anchor && offsetIn(anchor, canvas.offsetParent);
+    if (at) {
+      var w = anchor.offsetWidth, h = anchor.offsetHeight, top = at[1] - canvas.offsetTop;
+      if (window.innerWidth >= 1024) {
+        R = Math.min(w * 0.66, 280);
+        CX = at[0] + w * 0.9; CY = top + h * 0.56;   // behind the card, showing to its right
+        fade = 1;
+      } else {
+        R = Math.min(w * 0.42, 150);
+        CX = at[0] + w * 0.8; CY = top - 4;          // peeking out above the card's corner
+        fade = 0.5;
+      }
+    } else if (window.innerWidth >= 1024) {
       R = Math.max(120, Math.min(H * 0.27, W * 0.27, 230));
       CX = W; CY = H * 0.56;   // centred on the panel edge, so half of it shows
     } else {
       R = Math.min(W * 0.36, 150);
       CX = W / 2; CY = H;      // rising from the bottom of the dark band
     }
-    if (ripples) {             // ripples start at the globe's edge, from its centre
+    var key = Math.round(R) + ',' + Math.round(CX) + ',' + Math.round(CY);
+    if (ripples && key !== placed) {   // ripples start at the globe's edge, from its centre
+      placed = key;
       ripples.style.setProperty('--d', (R * 2 * 1.04) + 'px');
       ripples.style.setProperty('--cx', CX + 'px');
       ripples.style.setProperty('--cy', CY + 'px');
@@ -66,15 +101,17 @@
     ctx.clearRect(0, 0, W, H);
     // sphere: soft glow and edge
     var g = ctx.createRadialGradient(CX - R * 0.35, CY - R * 0.35, R * 0.1, CX, CY, R);
-    g.addColorStop(0, 'rgba(217,102,46,0.16)'); g.addColorStop(1, 'rgba(217,102,46,0.03)');
+    g.addColorStop(0, 'rgba(217,102,46,' + (light ? 0.10 : 0.16) * fade + ')');
+    g.addColorStop(1, 'rgba(217,102,46,' + (light ? 0.02 : 0.03) * fade + ')');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(217,102,46,0.55)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = 'rgba(217,102,46,' + (light ? 0.45 : 0.55) * fade + ')'; ctx.lineWidth = 1; ctx.stroke();
+    var dot = light ? 'rgba(201,88,36,' : 'rgba(240,167,124,';
     // land dots, nearer ones brighter and bigger
     for (var i = 0; i < dots.length; i++) {
       var p = rotate(q, dots[i]);
       if (p[2] <= 0) continue;
-      var a = 0.25 + 0.75 * p[2];
-      ctx.fillStyle = 'rgba(240,167,124,' + a.toFixed(3) + ')';
+      var a = (light ? 0.18 + 0.62 * p[2] : 0.25 + 0.75 * p[2]) * fade;
+      ctx.fillStyle = dot + a.toFixed(3) + ')';
       ctx.beginPath(); ctx.arc(CX + p[0] * R, CY - p[1] * R, 0.7 + 0.9 * p[2], 0, Math.PI * 2); ctx.fill();
     }
     // continent names: on the front of the globe, fading in towards the middle
@@ -85,9 +122,9 @@
       var x = CX + s[0] * R, y = CY - s[1] * R;
       var half = ctx.measureText(names[j].text).width / 2;
       if (x + half > W - 6 || x - half < 6 || y > H - 8) continue;   // would be cut by an edge
-      var alpha = Math.min(1, (s[2] - 0.2) / 0.3);
-      ctx.shadowColor = 'rgba(28,23,18,0.95)'; ctx.shadowBlur = 6;
-      ctx.fillStyle = 'rgba(253,251,246,' + alpha.toFixed(3) + ')';
+      var alpha = Math.min(1, (s[2] - 0.2) / 0.3) * fade;
+      ctx.shadowColor = light ? 'rgba(245,240,232,0.95)' : 'rgba(28,23,18,0.95)'; ctx.shadowBlur = 6;
+      ctx.fillStyle = (light ? 'rgba(46,52,120,' : 'rgba(253,251,246,') + (light ? alpha * 0.85 : alpha).toFixed(3) + ')';
       ctx.fillText(names[j].text.toUpperCase(), x, y);
       ctx.shadowBlur = 0;
     }
@@ -104,6 +141,7 @@
         var k = Math.pow(0.04, dt); vel[0] *= k; vel[1] *= k;
       }
     }
+    if (anchor) place();
     draw();
     if (visible) requestAnimationFrame(frame); else running = false;
   }
