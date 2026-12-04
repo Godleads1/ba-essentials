@@ -52,3 +52,12 @@ def test_landing_page_shows_the_light_globe_behind_the_requests_card():
     assert 'id="hero-card"' in page and 'id="globe-ripples"' in page
     assert page.index("banda/globe-land.js") < page.index("banda/globe.js")
     assert "<script>" not in page  # no inline script: the CSP would block it
+
+
+def test_landing_page_has_a_where_we_work_section_with_its_own_globe():
+    page = Client().get(reverse("landing")).content.decode()
+    assert 'id="reach"' in page and "Based in Nigeria." in page
+    assert '<canvas id="globe-reach" class="globe" data-place="section" data-ripples="globe-reach-ripples"' in page
+    assert 'id="globe-reach-ripples"' in page
+    assert page.index('id="how"') < page.index('id="reach"') < page.index('id="pricing"')
+    assert page.count('class="globe"') == 2  # the hero globe and this one, each started by globe.js
