@@ -70,6 +70,14 @@ ACTIVE_GROUPS = {
     ],
     "client": [TaskStatus.DELIVERED, TaskStatus.REVISION_REQUESTED],
 }
+# The dashboard cards open the queue filtered to exactly what they count (status=group:<name>).
+GROUP_LABELS = {
+    "new": "New: submitted, awaiting triage",
+    "triage": "Triage or waiting on client",
+    "scoping": "Scoping: quotes and payment",
+    "delivery": "Delivery: assigned, in progress or review",
+    "client": "With client: delivered or revision requested",
+}
 
 
 def _task(request, task_id) -> Task:
@@ -126,9 +134,13 @@ def queue(request):
         "organization", "service_version__definition"
     )
     status = request.GET.get("status", "")
-    if status in TaskStatus.values:
+    group = status.removeprefix("group:") if status.startswith("group:") else ""
+    if group in ACTIVE_GROUPS:
+        tasks = tasks.filter(status__in=ACTIVE_GROUPS[group])
+    elif status in TaskStatus.values:
         tasks = tasks.filter(status=status)
     else:
+        status = ""
         tasks = tasks.filter(status__in=OPEN_STATUSES)
     query = (request.GET.get("q") or "").strip()
     if query:
@@ -150,6 +162,7 @@ def queue(request):
         {
             "tasks": rows,
             "statuses": TaskStatus.choices,
+            "groups": [(f"group:{key}", label) for key, label in GROUP_LABELS.items()],
             "selected_status": status,
             "query": query,
             "mine": request.GET.get("mine") == "1",

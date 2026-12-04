@@ -7,9 +7,16 @@
     <input type="search" name="q" value="{{ query }}" placeholder="Search reference, title or client" class="w-64 rounded-xl border border-cream-line bg-white px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-navy focus:ring-2 focus:ring-brand-navySoft">
     <select name="status" class="rounded-xl border border-cream-line bg-white px-3 py-2.5 text-sm shadow-sm">
       <option value="">All open</option>
-      {% for value, label in statuses %}
-        <option value="{{ value }}" {% if value == selected_status %}selected{% endif %}>{{ label }}</option>
-      {% endfor %}
+      <optgroup label="Dashboard groups">
+        {% for value, label in groups %}
+          <option value="{{ value }}" {% if value == selected_status %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </optgroup>
+      <optgroup label="One status">
+        {% for value, label in statuses %}
+          <option value="{{ value }}" {% if value == selected_status %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </optgroup>
     </select>
     <label class="inline-flex items-center gap-2 rounded-xl border border-cream-line bg-white px-3 py-2.5 text-xs font-medium text-ink-muted">
       <input type="checkbox" name="mine" value="1" {% if mine %}checked{% endif %} class="h-4 w-4 rounded border-cream-line text-brand-navy">
