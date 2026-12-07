@@ -158,7 +158,9 @@ def _row_counts() -> dict:
     counts = {}
     with connection.cursor() as cursor:
         for table in sorted(connection.introspection.table_names()):
-            cursor.execute(f'SELECT count(*) FROM "{table}"')  # names come from the catalogue, not users
+            # Table names can't be query parameters; they come from the database's own catalogue
+            # and are quoted the supported way.
+            cursor.execute("SELECT count(*) FROM " + connection.ops.quote_name(table))
             counts[table] = cursor.fetchone()[0]
     return counts
 
