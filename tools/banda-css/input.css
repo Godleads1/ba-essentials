@@ -33,6 +33,9 @@
   .staff :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]), select, textarea) {
     border: 1px solid #ECE5DA; border-radius: 12px; background: #fff; color: #241A15; box-shadow: none;
   }
+  /* A field is never wider than the space it sits in: long option names (the queue's status
+     groups, say) shorten inside the dropdown instead of pushing a phone's page sideways. */
+  .staff :is(input, select, textarea) { max-width: 100%; }
   .staff :is(input, select, textarea):focus { border-color: #33397F; outline: none; box-shadow: 0 0 0 4px rgb(51 57 127 / .1); }
   .staff :is(input[type="checkbox"], input[type="radio"]) { accent-color: #33397F; }
 }

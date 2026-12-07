@@ -49,3 +49,5 @@
     .bc-help-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
     .bc-has-help #main{padding-bottom:80px}
   }
+/* Phones and tablets: room at the end of the page so the floating Help button never covers the last line or button. */
+@media (max-width:1023.98px){body:has(.bc-help) main{padding-bottom:88px}}
