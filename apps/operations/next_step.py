@@ -5,11 +5,12 @@ from __future__ import annotations
 from apps.tasks.models import TaskStatus
 
 
-def for_task(task, actions: set[str], fast_track_reason: str) -> dict:
+def for_task(task, actions: set[str], fast_track_reason: str, person: str | None = None) -> dict:
     """{"text", "who", "yours"}: what happens next, the role that does it, and whether the
     viewer has a button for it on this page (`actions` comes from available_actions)."""
-    assignment = task.active_assignment
-    person = (assignment.specialist.full_name or "the specialist") if assignment else "the specialist"
+    if person is None:  # callers that already know the specialist pass their name
+        assignment = task.active_assignment
+        person = (assignment.specialist.full_name or "the specialist") if assignment else "the specialist"
     s = task.status
     if s in (TaskStatus.SUBMITTED, TaskStatus.TRIAGE):
         if not fast_track_reason:

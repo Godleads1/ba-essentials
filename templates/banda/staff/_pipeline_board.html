@@ -1,0 +1,76 @@
+<div class="pl-board-data" data-updated="{{ updated_at|date:'H:i' }}" data-specialists="{{ specialists|join:'|' }}" hidden></div>
+<div class="pl-stats">
+  <div class="pl-stat"><p>Open requests</p><strong>{{ stats.open }}</strong></div>
+  <div class="pl-stat"><p>Waiting on the team</p><strong>{{ stats.team }}</strong></div>
+  <div class="pl-stat pl-stat-client"><p>Waiting on clients</p><strong>{{ stats.client }}</strong></div>
+  <div class="pl-stat pl-stat-warn"><p>Overdue or stuck</p><strong>{{ stats.attention }}</strong></div>
+  <div class="pl-stat"><p>Started on the fast track</p><strong>{{ stats.fast_tracked }}</strong></div>
+</div>
+{% if total > shown %}<p class="text-sm text-ink-muted">Showing the {{ shown }} highest-priority requests of {{ total }}. The <a class="font-medium text-brand-navy underline" href="{% url 'staff-queue' %}">Operations Queue</a> lists them all.</p>{% endif %}
+
+<div class="pl-board" aria-label="Requests by stage" tabindex="0">
+  <div class="pl-lanes">
+    {% for column in lanes %}{% with lane=column.lane %}
+      <section class="pl-lane{% if lane.client %} pl-lane-client{% endif %}" data-lane="{{ lane.key }}" aria-labelledby="pl-lane-{{ lane.key }}">
+        <header>
+          <div class="pl-lane-t"><h3 id="pl-lane-{{ lane.key }}">{{ lane.label }}</h3><span class="pl-count">{{ column.cards|length }}</span></div>
+          <p>Handled by <b>{{ lane.handled_by }}</b> · stuck after {{ lane.stuck_after_days }}d</p>
+        </header>
+        {% for c in column.cards %}
+          <button type="button" class="pl-card{% if c.stuck or c.late_days %} pl-card-stuck{% endif %}"
+                  data-ref="{{ c.task.reference }}" data-search="{{ c.task.reference|lower }} {{ c.task.title|lower }} {{ c.task.organization.name|lower }}"
+                  data-who="{{ c.next_who }}" data-specialist="{{ c.assigned|default:'-' }}" data-plan="{{ c.plan }}"
+                  data-attention="{% if c.stuck or c.late_days %}1{% endif %}" aria-haspopup="dialog">
+            <span class="pl-top"><span class="pl-ref">{{ c.task.reference }}</span><span>{{ c.plan }}</span></span>
+            <span class="pl-title">{{ c.task.title }}</span>
+            <span class="pl-client">{{ c.task.organization.name }}</span>
+            <span class="pl-row">
+              <span class="pl-pill {% if lane.client %}pl-pill-client{% else %}pl-pill-status{% endif %}">{{ c.task.get_status_display }}</span>
+              {% if c.kind == "plan" %}<span class="pl-pill pl-pill-plan">Plan</span>{% elif c.kind == "quote" %}<span class="pl-pill pl-pill-quote">Quote</span>{% endif %}
+              {% if c.late_days %}<span class="pl-pill pl-pill-late">{{ c.late_days }}d late</span>{% endif %}
+            </span>
+            {% if c.assigned %}
+              <span class="pl-asg"><span class="pl-av pl-av-s pl-av-sm" aria-hidden="true">{{ c.assigned|slice:":1"|upper }}</span>Assigned to <b>{{ c.assigned }}</b></span>
+            {% else %}
+              <span class="pl-asg pl-asg-none">Not assigned yet</span>
+            {% endif %}
+            <span class="pl-next">
+              <span class="pl-next-l">Next:</span>
+              <span class="pl-av{% if c.client_acts %} pl-av-c{% elif c.next_who == 'Specialist' %} pl-av-s{% elif c.next_who == 'Reviewer' %} pl-av-r{% endif %}" aria-hidden="true">{{ c.initials }}</span>
+              <span class="pl-next-who">{% if c.client_acts %}Waiting on client{% else %}{{ c.next_person }}{% endif %}</span>
+              <span class="pl-age{% if c.stuck %} pl-stuck-tx{% endif %}" title="Time in this stage">{{ c.age }}</span>
+            </span>
+          </button>
+          <template id="pl-j-{{ c.task.reference }}">
+            <p class="pl-eyebrow">{{ c.task.reference }} · {{ c.plan }}</p>
+            <h2 class="pl-d-title">{{ c.task.title }}</h2>
+            <p class="pl-d-client">{{ c.task.organization.name }}</p>
+            <div class="pl-nextbox"><b>Next step:</b> {{ c.next_text }}<br><span>Who: {% if c.client_acts %}the client{% else %}{{ c.next_person }}{% if c.next_person != c.next_who %} · {{ c.next_who }}{% endif %}{% endif %}{% if c.stuck %} · <b class="pl-stuck-tx">in this stage longer than usual</b>{% endif %}{% if c.late_days %} · <b class="pl-stuck-tx">{{ c.late_days }}d past its due date</b>{% endif %}</span></div>
+            <p class="pl-d-asg"><b>Assigned specialist:</b> {% if c.assigned %}{{ c.assigned }}{% if c.assigned_by %} <span>· assigned by {{ c.assigned_by }}</span>{% endif %}{% else %}<span>not assigned yet. Operations assigns one at “Ready to assign”.</span>{% endif %}</p>
+            {% if c.task.due_date %}<p class="pl-d-asg"><b>Due:</b> {{ c.task.due_date|date:"j M Y" }}</p>{% endif %}
+            <h3 class="pl-d-h">Journey</h3>
+            <ol class="pl-steps">
+              {% for s in c.journey %}<li{% if s.now %} class="pl-now"{% endif %}><b>{{ s.stage }}{% if s.status and s.status != s.stage %} <span>({{ s.status }})</span>{% endif %}{% if s.now %} · now{% endif %}</b><span>{{ s.by }} · {{ s.at|date:"j M, H:i" }} · {{ s.took }}{% if s.now %} so far{% endif %}</span></li>{% endfor %}
+            </ol>
+            <a class="btn-next btn-sm" href="{% url 'staff-task-detail' c.task.pk %}">Open request</a>
+          </template>
+        {% empty %}
+          <p class="pl-empty">Nothing here</p>
+        {% endfor %}
+      </section>
+    {% endwith %}{% endfor %}
+  </div>
+</div>
+
+<section class="panel pl-moves" aria-labelledby="pl-moves-h">
+  <h2 id="pl-moves-h" class="font-display text-[16px] font-semibold">Recent moves</h2>
+  {% if recent %}
+    <ul>
+      {% for m in recent %}
+        <li><time datetime="{{ m.at|date:'c' }}">{{ m.at|date:"j M, H:i" }}</time><span><a href="{% url 'staff-task-detail' m.task_id %}">{{ m.reference }}</a> {{ m.from }} <span aria-hidden="true">→</span><span class="sr-only">to</span> <b>{{ m.to }}</b><br><span class="pl-by">{{ m.by }}</span></span></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="text-sm text-ink-muted">No moves yet.</p>
+  {% endif %}
+</section>

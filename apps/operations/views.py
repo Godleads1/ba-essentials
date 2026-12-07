@@ -129,6 +129,25 @@ def dashboard(request):
 
 @staff_required
 @require_GET
+def pipeline(request):
+    """Super admins only: every open request on one board, by stage, with who acts next.
+    `?partial=1` returns just the board, which the page fetches every 30 seconds."""
+    if not request.user.is_superuser:
+        messages.error(request, "Only super admins can see the pipeline.")
+        return redirect("staff-dashboard")
+    from . import pipeline as pipeline_board
+
+    data = pipeline_board.board()
+    if request.GET.get("partial") == "1":
+        response = render(request, "banda/staff/_pipeline_board.html", data)
+        response["Cache-Control"] = "no-store"
+        return response
+    staff_access.log_list(request, "pipeline", count=data["shown"])  # once per visit, not per refresh
+    return render(request, "banda/staff/pipeline.html", data)
+
+
+@staff_required
+@require_GET
 def queue(request):
     tasks = tasks_for(request.user).select_related(
         "organization", "service_version__definition"

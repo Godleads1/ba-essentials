@@ -1,0 +1,55 @@
+{% extends "banda/staff/base.html" %}{% load static %}
+{% block title %}Pipeline{% endblock %}
+{% block page_title %}Pipeline{% endblock %}
+{% block stylesheets %}{{ block.super }}
+  <link rel="stylesheet" href="{% static 'banda/pipeline.css' %}" />
+{% endblock %}
+{% block page_actions %}
+  <p class="pl-live" aria-live="polite"><span class="pl-dot" aria-hidden="true"></span><span id="pl-updated">Updated {{ updated_at|date:"H:i" }}</span> · refreshes every 30 seconds</p>
+{% endblock %}
+{% block content %}
+  <p class="max-w-3xl text-sm text-ink-muted">Every open request, in the stage it is in. Each card shows who is assigned to the work, who must act next and how long it has been in that stage. Only super admins see this page, and each visit is recorded in the audit log.</p>
+
+  <form class="pl-filters" role="search" id="pl-filters">
+    <label class="sr-only" for="pl-q">Search the board</label>
+    <input id="pl-q" type="search" placeholder="Reference, title or business" maxlength="80" autocomplete="off">
+    <label class="sr-only" for="pl-who">Who acts next</label>
+    <select id="pl-who">
+      <option value="">Anyone acts next</option>
+      <option value="Operations">Operations</option>
+      <option value="Quote Approver">Quote Approver</option>
+      <option value="Specialist">Specialist</option>
+      <option value="Reviewer">Reviewer</option>
+      <option value="The client">The client</option>
+    </select>
+    <label class="sr-only" for="pl-specialist">Assigned specialist</label>
+    <select id="pl-specialist" data-current="">
+      <option value="">Any specialist</option>
+      <option value="-">Not assigned yet</option>
+    </select>
+    <label class="sr-only" for="pl-plan">Plan</label>
+    <select id="pl-plan">
+      <option value="">All plans</option><option>Dedicated</option><option>Growth</option><option>Starter</option><option>No plan</option>
+    </select>
+    <label class="pl-check"><input type="checkbox" id="pl-late"> Only overdue or stuck</label>
+  </form>
+
+  <div id="pl-live" data-refresh-url="{% url 'staff-pipeline' %}?partial=1">
+    {% include "banda/staff/_pipeline_board.html" %}
+  </div>
+
+  <section class="panel pl-legend" aria-labelledby="pl-legend-h">
+    <h2 id="pl-legend-h" class="font-display text-[16px] font-semibold">Reading a card</h2>
+    <ul>
+      <li><span class="pl-av pl-av-s">NS</span><span><b>Assigned to</b>: the specialist doing the work. It stays on the card through review and delivery.</span></li>
+      <li><span class="pl-av">OP</span><span><b>Next</b>: who must act now. Orange means the client. For Operations steps it names the business's account manager, if it has one.</span></li>
+      <li><span class="pl-pill pl-pill-plan">Plan</span><span>Started on the fast track, covered by the plan</span></li>
+      <li><span class="pl-pill pl-pill-quote">Quote</span><span>Priced by a quote</span></li>
+      <li><span class="pl-pill pl-pill-late">2d late</span><span>Past its due date</span></li>
+      <li><b class="pl-stuck-tx">4d</b><span>Longer than usual in this stage (each column shows its limit)</span></li>
+    </ul>
+  </section>
+
+  <aside class="pl-drawer" id="pl-drawer" aria-label="Request journey" aria-hidden="true" tabindex="-1"></aside>
+{% endblock %}
+{% block scripts %}<script src="{% static 'banda/pipeline.js' %}" defer></script>{% endblock %}
