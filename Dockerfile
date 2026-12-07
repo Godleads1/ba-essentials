@@ -32,5 +32,9 @@ RUN python manage.py collectstatic --noinput \
 ENV DJANGO_SETTINGS_MODULE=config.settings.production
 EXPOSE 8000
 
+# Run as the unprivileged app user (the same id docker-compose.yml sets), so the image is
+# never root, even when started on its own.
+USER 10001:10001
+
 ENTRYPOINT ["/app/docker/entrypoint.sh"]
 CMD ["/app/docker/start.sh"]
