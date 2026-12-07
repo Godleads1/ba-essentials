@@ -4,6 +4,7 @@ from django.conf import settings
 
 STAFF_NAV = (
     ("staff-dashboard", "Dashboard", "M3 12l9-9 9 9M5 10v10h14V10"),
+    ("staff-pipeline", "Pipeline", "M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z"),
     ("staff-my-cases", "My Cases", "M6 3h12v18l-6-4-6 4z"),
     ("staff-queue", "Operations Queue", "M4 6h16M4 12h16M4 18h10"),
     ("staff-needs-information", "Needs Information", "M12 18h.01M9.1 9a3 3 0 015.8 1c0 2-3 2-3 4"),
@@ -24,6 +25,7 @@ STAFF_NAV = (
 )
 
 STAFF_NAV_PERMISSIONS = {
+    "staff-pipeline": "superuser",
     "staff-my-cases": None,
     "staff-needs-information": "task.triage",
     "staff-scoping": "task.scope",
