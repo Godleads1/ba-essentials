@@ -6,6 +6,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    cooldown:
+      # Wait for a release to age before proposing it: hijacked releases are usually caught
+      # and pulled within days. Security updates are not delayed by this.
+      default-days: 7
+      semver-major-days: 14
     ignore:
       # Stay on the Django 5.2 LTS line; a major upgrade is a planned change.
       - dependency-name: "Django"
@@ -21,6 +26,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    cooldown:
+      # Wait for a release to age before proposing it: hijacked releases are usually caught
+      # and pulled within days. Security updates are not delayed by this.
+      default-days: 7
+      semver-major-days: 14
     ignore:
       # Tailwind 4 moved its command to @tailwindcss/cli and dropped the
       # `important: '.staff'` setting the staff stylesheet relies on. Moving to
@@ -37,3 +47,8 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    cooldown:
+      # Wait for a release to age before proposing it: hijacked releases are usually caught
+      # and pulled within days. Security updates are not delayed by this.
+      default-days: 7
+      semver-major-days: 14
