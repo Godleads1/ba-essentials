@@ -54,7 +54,7 @@ def _after_sign_in(request, user):
     return redirect("organization-onboarding")
 
 
-@require_http_methods(["GET", "POST"])
+@require_http_methods(["GET", "HEAD", "POST"])
 def signup(request):
     if request.user.is_authenticated:
         return redirect("client-overview")
@@ -166,7 +166,7 @@ def admin_login_redirect(request):
     return redirect(f"{reverse('staff-login')}?{urlencode({'next': next_url})}")
 
 
-@require_http_methods(["GET", "POST"])
+@require_http_methods(["GET", "HEAD", "POST"])
 def login_view(request):
     """Clients sign in with a one-time code. Staff use the staff sign-in page."""
     if request.user.is_authenticated:
@@ -250,7 +250,7 @@ def login_code_resend(request):
     return redirect("login-code")
 
 
-@require_http_methods(["GET", "POST"])
+@require_http_methods(["GET", "HEAD", "POST"])
 def staff_login(request):
     """Staff and Django admins: password and authenticator code."""
     if request.user.is_authenticated:

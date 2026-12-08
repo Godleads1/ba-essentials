@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_safe
 
 from apps.core import ratelimit
 from apps.core.client_ip import client_ip
@@ -34,7 +34,7 @@ def page(request, slug):
     )
 
 
-@require_GET
+@require_safe
 def legal(request, doc):
     """Terms of Service, Privacy Policy and Cookie Notice, as written for the launch."""
     from django.conf import settings
@@ -49,7 +49,7 @@ def legal(request, doc):
     })
 
 
-@require_http_methods(["GET", "POST"])
+@require_http_methods(["GET", "HEAD", "POST"])
 def contact(request):
     form = ContactForm(request.POST or None)
     if request.method == "POST":

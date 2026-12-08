@@ -7,14 +7,14 @@ from django.contrib import messages
 from django.db import connection
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
-from django.views.decorators.http import require_GET, require_safe
+from django.views.decorators.http import require_safe
 
 from .exceptions import DomainError
 
 logger = logging.getLogger("ba.core")
 
 
-@require_GET
+@require_safe  # GET and HEAD: uptime monitors and crawlers often send HEAD
 def landing(request):
     if request.user.is_authenticated:
         return redirect("staff-dashboard" if _is_staff(request.user) else "client-overview")
