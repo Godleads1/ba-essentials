@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_safe
 
 from . import browse
 
 
-@require_GET
+@require_safe
 def services_page(request):
     """The Service Catalogue for visitors: what we do, by category and industry, before signing up.
 
