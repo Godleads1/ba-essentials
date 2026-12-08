@@ -406,7 +406,9 @@ def step_up(request):
     if not request.user.is_authenticated:
         return redirect(f"{reverse('login')}?next={reverse('step-up')}")
     user = request.user
-    next_url = request.GET.get("next") or request.POST.get("next") or "/app/"
+    from apps.core.middleware import _safe_next
+
+    next_url = _safe_next(request)  # on this site only, else /app/; checked as soon as it's read
     by_code = not user.has_usable_password()
     form = (VerifyForm if by_code else StepUpForm)(request.POST or None)
     if by_code and request.method == "POST" and request.POST.get("send"):
@@ -429,9 +431,7 @@ def step_up(request):
                 code_ok = services.verify_mfa(user, form.cleaned_data["code"])
         if first_ok and code_ok:
             services.mark_step_up(request, user)
-            from apps.core.middleware import _safe_next
-
-            return redirect(_safe_next(request, next_url))
+            return redirect(next_url)
         form.add_error(None, "Those details are not correct.")
     return render(request, "banda/auth/step_up.html", {
         "form": form, "next": next_url, "by_code": by_code,

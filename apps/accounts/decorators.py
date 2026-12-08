@@ -5,6 +5,7 @@ from functools import wraps
 from django.contrib import messages
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.utils.http import urlencode
 
 from . import services
 from .permissions import has_perm
@@ -14,7 +15,7 @@ def staff_required(view):
     @wraps(view)
     def wrapper(request, *args, **kwargs):
         if not request.user.is_authenticated:
-            return redirect(f"{reverse('staff-login')}?next={request.path}")
+            return redirect(f"{reverse('staff-login')}?{urlencode({'next': request.path})}")
         if not request.user.staff_role:
             messages.error(request, "Staff access only.")
             return redirect("client-overview")
@@ -49,7 +50,7 @@ def fresh_step_up_required(view):
             request, request.user
         ):
             messages.warning(request, "Confirm your identity to continue.")
-            return redirect(f"{reverse('step-up')}?next={request.path}")
+            return redirect(f"{reverse('step-up')}?{urlencode({'next': request.path})}")
         return view(request, *args, **kwargs)
 
     return wrapper
