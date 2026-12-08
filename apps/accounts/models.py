@@ -81,6 +81,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     marketing_by_email = models.BooleanField(default=False)
     # The monthly summary email for Growth and Dedicated owners (apps/reports).
     summary_by_email = models.BooleanField(default=True)
+    # Guided tours and "What's new" tips already shown (apps/core/tours.py), so each shows once.
+    tours_seen = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
