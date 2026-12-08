@@ -5,12 +5,14 @@ from django.contrib import admin
 from django.urls import include, path
 
 from apps.accounts import views as account_views
+from apps.core import tours
 from apps.core import views as core_views
 from apps.website import views_public as website_views
 
 urlpatterns = [
     path("", core_views.landing, name="landing"),
     path("health/", core_views.health, name="health"),
+    path("tour/seen/", tours.seen, name="tour-seen"),
     path("", include("apps.accounts.urls")),
     path("", include("apps.organizations.urls_public")),
     path("", include("apps.billing.urls_webhook")),

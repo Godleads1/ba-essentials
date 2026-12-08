@@ -1,0 +1,23 @@
+/* Guided tour (static/banda/tour.js). Plain CSS so it needs no Tailwind rebuild. */
+.tour-layer{--t-navy:#33397F;--t-or:#D9662E;--t-ink:#241A15;--t-mute:#5C534D;--t-soft:#736C66;--t-line:#ECE5DA;font-family:Inter,system-ui,sans-serif}
+.tour-spot{position:fixed;z-index:80;border-radius:14px;pointer-events:none;box-shadow:0 0 0 4px var(--t-or),0 0 0 9999px rgba(20,16,12,.58);transition:all .3s cubic-bezier(.4,.1,.2,1)}
+.tour-dim{position:fixed;inset:0;z-index:80;background:rgba(20,16,12,.58)}
+.tour-tip{position:fixed;z-index:81;width:min(340px,calc(100vw - 32px));background:#fff;color:var(--t-ink);border:2px solid var(--t-navy);border-radius:16px;padding:16px 18px 14px;box-shadow:0 24px 50px -20px rgba(0,0,0,.6);transition:top .3s,left .3s}
+.tour-center{top:50%!important;left:50%!important;transform:translate(-50%,-50%)}
+.tour-n{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;color:var(--t-soft)}
+.tour-x{border:0;background:none;color:var(--t-soft);font-size:20px;line-height:1;padding:2px 6px;border-radius:8px;cursor:pointer}
+.tour-h3{margin:6px 0 0;font:600 18px/1.3 Lexend,Inter,system-ui,sans-serif}
+.tour-h{margin:4px 0 0;font:600 22px/1.25 Lexend,Inter,system-ui,sans-serif}
+.tour-p{margin:6px 0 0;font-size:14px;color:var(--t-mute)}
+.tour-acts{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:14px}
+.tour-right{display:flex;gap:6px;margin-left:auto}
+.tour-dots{display:flex;gap:5px}.tour-dots i{width:7px;height:7px;border-radius:50%;background:var(--t-line)}.tour-dots i.on{background:var(--t-navy)}
+.tour-btn{font:600 13px Inter,system-ui,sans-serif;border-radius:999px;padding:8px 14px;min-height:36px;cursor:pointer;border:1px solid var(--t-navy)}
+.tour-solid{background:var(--t-navy);color:#fff}
+.tour-ghost{background:none;border-color:transparent;color:var(--t-mute)}
+.tour-later{margin:10px 0 0;font-size:12px;color:var(--t-soft)}
+.tour-welcome{position:fixed;inset:0;z-index:82;display:grid;place-items:center;padding:16px;background:rgba(20,16,12,.58)}
+.tour-card{background:#fff;color:var(--t-ink);border-radius:20px;max-width:420px;width:100%;padding:24px}
+.tour-eyebrow{margin:0;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--t-soft)}
+.tour-x:focus-visible,.tour-btn:focus-visible{outline:3px solid var(--t-or);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.tour-spot,.tour-tip{transition:none}}
