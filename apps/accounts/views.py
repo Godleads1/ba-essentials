@@ -131,19 +131,22 @@ def verify_email(request):
     return render(request, "banda/auth/verify_email.html", {"form": form, "email": email})
 
 
+# ziora: public — people use this right after signing up, before they can sign in. It only
+# acts on the address already in their own session, and sends are capped per address and network.
 @require_http_methods(["GET", "POST"])
 def resend_verification(request):
     email = request.session.get("pending_verify_email")
     if email and request.method == "POST":
-        user = User.objects.filter(email=email).first()
-        if user and user.email_verified_at is None:
-            try:
+        try:
+            # The same hourly caps as other code sends, counted before the account lookup so
+            # the answer is the same whether or not the address has an account.
+            codes._limit_sends(email.strip().lower(), _client_ip(request))
+            user = User.objects.filter(email=email).first()
+            if user and user.email_verified_at is None:
                 services.send_challenge(user, ChallengePurpose.EMAIL_VERIFICATION)
-                messages.info(request, "A new code is on its way.")
-            except (RateLimited, ValidationFailure) as exc:
-                messages.error(request, exc.message)
-        else:
             messages.info(request, "A new code is on its way.")
+        except (RateLimited, ValidationFailure) as exc:
+            messages.error(request, exc.message)
     return redirect("verify-email")
 
 
