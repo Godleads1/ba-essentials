@@ -9,7 +9,7 @@ from django.contrib.auth import logout
 from django.http import HttpResponse
 from django.shortcuts import redirect
 from django.urls import reverse
-from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 
 from .context import new_correlation_id, set_correlation_id
 
@@ -131,7 +131,7 @@ class SessionValidationMiddleware:
         message = "Your session expired. Please sign in again."
         if request.headers.get("HX-Request"):
             response = HttpResponse(status=401)
-            response["HX-Redirect"] = f"{reverse('login')}?next={request.path}"
+            response["HX-Redirect"] = f"{reverse('login')}?{urlencode({'next': request.path})}"
             return response
         messages.info(request, message)
-        return redirect(f"{reverse('login')}?next={request.path}")
+        return redirect(f"{reverse('login')}?{urlencode({'next': request.path})}")
