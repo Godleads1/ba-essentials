@@ -1,0 +1,19 @@
+{% extends "banda/auth/base.html" %}
+{% block title %}Reminders{% endblock %}
+{% block fit %}{% endblock %}
+{% block form %}
+  {% if limited %}
+    <h2 class="font-display text-[34px] font-semibold leading-tight tracking-[-0.02em]">Please try again later</h2>
+    <p class="sub mt-1.5 text-[16.5px] text-ink-muted">Too many tries from here. Wait an hour and open the link again.</p>
+  {% elif stopped %}
+    <h2 class="font-display text-[34px] font-semibold leading-tight tracking-[-0.02em]">Reminders stopped</h2>
+    <p class="sub mt-1.5 text-[16.5px] text-ink-muted">We won&rsquo;t send any more reminders about starting a plan for {{ business }}. Your account stays as it is, and you can start a plan whenever you like.</p>
+    <a href="{% url 'start-plan' %}" class="mt-8 flex w-full items-center justify-center rounded-xl border border-cream-line bg-white py-3.5 text-[15px] font-semibold text-brand-navy">Start your plan</a>
+  {% else %}
+    <h2 class="font-display text-[34px] font-semibold leading-tight tracking-[-0.02em]">Stop these reminders?</h2>
+    <p class="sub mt-1.5 text-[16.5px] text-ink-muted">We&rsquo;ll stop emailing you about starting a plan for {{ business }}. Your account stays as it is.</p>
+    <form method="post" class="mt-8">{% csrf_token %}
+      <button type="submit" class="submit flex w-full items-center justify-center rounded-xl bg-brand-cta py-4 text-[15.5px] font-semibold text-white hover:bg-brand-ctaDark">Stop the reminders</button>
+    </form>
+  {% endif %}
+{% endblock %}

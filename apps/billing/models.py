@@ -496,3 +496,21 @@ class PaymentMethod(TimeStampedModel):
     def label(self) -> str:
         expiry = f", expires {self.exp_month:02d}/{str(self.exp_year)[-2:]}" if self.exp_month and self.exp_year else ""
         return f"{self.brand or 'Card'} ending {self.last4}{expiry}"
+
+
+class PlanReminder(models.Model):
+    """Emails nudging a business that signed up but never started a plan (apps/billing/plan_reminders.py).
+
+    At most three, then never again. Stopped for good by the email's stop link, or once a plan starts.
+    """
+
+    organization = models.OneToOneField(
+        "organizations.Organization", on_delete=models.CASCADE, related_name="plan_reminder"
+    )
+    sent = models.PositiveSmallIntegerField(default=0)
+    last_sent_at = models.DateTimeField(null=True, blank=True)
+    stopped_at = models.DateTimeField(null=True, blank=True)
+    stop_reason = models.CharField(max_length=24, blank=True)
+
+    def __str__(self) -> str:
+        return f"Plan reminders for {self.organization_id}: {self.sent} sent"
