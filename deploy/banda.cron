@@ -10,6 +10,8 @@ RUN="docker compose --project-directory /opt/banda/deploy exec -T web python man
 */15 * * * *  deploy  $RUN scan_files >>/var/log/banda/scan.log 2>&1
 # Renewal invoices, reminders, grace periods and pauses: hourly.
 17 * * * *    deploy  $RUN run_renewals >>/var/log/banda/renewals.log 2>&1
+# "Finish signing up" emails for businesses that never started a plan: hourly.
+47 * * * *    deploy  $RUN send_plan_reminders >>/var/log/banda/plan-reminders.log 2>&1
 # Encrypted backup to R2: 01:00 UTC (02:00 Lagos).
 0 1 * * *     deploy  $RUN run_backups >>/var/log/banda/backups.log 2>&1
 # Privacy Policy retention: 01:41 UTC daily.
