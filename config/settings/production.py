@@ -109,3 +109,10 @@ STORAGES = {
     "staticfiles": {"BACKEND": STATICFILES_STORAGE},
 }
 SECURE_REFERRER_POLICY = "same-origin"
+
+# Error reports (config/sentry.py). Off unless SENTRY_DSN is set in the server's .env.
+SENTRY_DSN = env("SENTRY_DSN", "")
+if SENTRY_DSN:
+    from config import sentry as _sentry
+
+    _sentry.init(SENTRY_DSN, env("SENTRY_ENVIRONMENT", "production"))
