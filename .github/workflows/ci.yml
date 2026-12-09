@@ -131,6 +131,9 @@ jobs:
           echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
 
       - name: Django tests on PostgreSQL
+        env:
+          # The backup and restore test must run here, never skip.
+          BACKUP_TESTS_REQUIRED: "1"
         run: python -m pytest --ds=config.settings.test_postgres
 
   container:

@@ -156,10 +156,12 @@ def _pg_tools_match_server() -> bool:
 
 @pytest.mark.django_db(transaction=True)
 def test_database_backup_is_encrypted_rotated_and_restores(target, organization, owner, settings):
+    # CI's PostgreSQL job sets BACKUP_TESTS_REQUIRED so this test fails rather than skips there.
+    skip = pytest.fail if os.environ.get("BACKUP_TESTS_REQUIRED") else pytest.skip
     if connection.vendor != "postgresql":
-        pytest.skip("database backups need PostgreSQL")
+        skip("database backups need PostgreSQL")
     if not _pg_tools_match_server():
-        pytest.skip("pg_dump older than the PostgreSQL server")
+        skip("pg_dump older than the PostgreSQL server")
     now = datetime.now(tz=UTC)
     old = target.root / "db"
     old.mkdir(parents=True)
