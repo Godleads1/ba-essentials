@@ -3,6 +3,7 @@ from __future__ import annotations
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from apps.core.exceptions import DomainError
@@ -49,7 +50,7 @@ def decide(request, task_id):
             note=request.POST.get("note", ""),
         )
     except DomainError as exc:
-        return handle_domain_error(request, exc, redirect_to="task-detail")
+        return handle_domain_error(request, exc, redirect_to=reverse("task-detail", args=[task.pk]))
     if request.POST.get("decision") == ClientDecision.ACCEPT:
         messages.success(request, "Deliverable accepted. The request is complete.")
     else:

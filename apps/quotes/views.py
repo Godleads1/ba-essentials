@@ -3,6 +3,7 @@ from __future__ import annotations
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from apps.core.exceptions import DomainError
@@ -39,7 +40,7 @@ def accept_quote(request, version_id):
             task=task, version=version, actor=request.user, idempotency_key=key
         )
     except DomainError as exc:
-        return handle_domain_error(request, exc, redirect_to="task-detail")
+        return handle_domain_error(request, exc, redirect_to=reverse("task-detail", args=[task.pk]))
     if outcome.replayed:
         messages.info(request, "This quote was already accepted.")
     elif outcome.covered_by_allowance:
@@ -64,6 +65,6 @@ def reject_quote(request, version_id):
             reason=request.POST.get("reason", ""),
         )
     except DomainError as exc:
-        return handle_domain_error(request, exc, redirect_to="task-detail")
+        return handle_domain_error(request, exc, redirect_to=reverse("task-detail", args=[task.pk]))
     messages.info(request, "Quote declined. The team will follow up with options.")
     return redirect("task-detail", task_id=task.pk)

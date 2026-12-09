@@ -3,6 +3,7 @@ from __future__ import annotations
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from apps.accounts.decorators import staff_permission_required
@@ -46,7 +47,7 @@ def create_quote(request, task_id):
         )
     except DomainError as exc:
         return handle_domain_error(
-            request, exc, redirect_to="staff-task-detail"
+            request, exc, redirect_to=reverse("staff-task-detail", args=[task.pk])
         )
     messages.success(request, f"Quote v{version.version_number} saved as a draft.")
     return redirect("staff-task-detail", task_id=task.pk)
@@ -62,7 +63,7 @@ def send_quote(request, task_id, version_id):
     try:
         services.send_version(task, version, request.user)
     except DomainError as exc:
-        return handle_domain_error(request, exc, redirect_to="staff-task-detail")
+        return handle_domain_error(request, exc, redirect_to=reverse("staff-task-detail", args=[task.pk]))
     messages.success(
         request, f"Quote v{version.version_number} sent to the client for approval."
     )
