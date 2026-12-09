@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import io
 import json
+import urllib.error
+import urllib.request
 from datetime import UTC, datetime
 
 import pytest
@@ -25,6 +28,9 @@ from apps.billing.models import (
 )
 
 from .conftest import login_client
+
+# conftest replaces _request for every test; keep the real one for network-level tests.
+REAL_PAYSTACK_REQUEST = paystack._request
 
 GROWTH_PRICE = 9_750_000  # ₦97,500 in kobo
 
@@ -221,6 +227,35 @@ def test_paystack_unreachable_asks_for_a_retry_and_keeps_nothing(owner, growth, 
     fake_paystack.fail_with = None
     fake_paystack.confirm(attempt.reference, GROWTH_PRICE)
     retry = _webhook(Client(), _charge(attempt.reference, GROWTH_PRICE, 7200))
+    assert retry.json() == {"status": "ok", "duplicate": False, "outcome": "paid"}
+    assert Subscription.objects.get().status == SubscriptionStatus.ACTIVE
+
+
+@pytest.mark.django_db
+def test_paystack_rate_limiting_asks_for_a_retry_and_the_retry_pays(owner, growth, monkeypatch, settings):
+    """Paystack's "too many requests" (429) is temporary: the payment must still go through."""
+    _start(login_client(owner))
+    attempt = _only_attempt()
+    settings.PAYSTACK_SECRET_KEY = "sk_test_synthetic"
+    monkeypatch.setattr(paystack, "_request", REAL_PAYSTACK_REQUEST)  # real client, fake network
+    answers = [
+        urllib.error.HTTPError("https://api.paystack.co", 429, "Too Many Requests", {}, None),
+        {"status": True, "data": {"status": "success", "reference": attempt.reference,
+                                  "amount": GROWTH_PRICE, "currency": "NGN", "authorization": {}}},
+    ]
+
+    def fake_urlopen(request, timeout=None):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return io.BytesIO(json.dumps(answer).encode())
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    first = _webhook(Client(), _charge(attempt.reference, GROWTH_PRICE, 7300))
+    assert first.status_code == 503
+    assert not Subscription.objects.exists()
+
+    retry = _webhook(Client(), _charge(attempt.reference, GROWTH_PRICE, 7300))
     assert retry.json() == {"status": "ok", "duplicate": False, "outcome": "paid"}
     assert Subscription.objects.get().status == SubscriptionStatus.ACTIVE
 

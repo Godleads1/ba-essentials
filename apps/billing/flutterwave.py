@@ -59,7 +59,7 @@ def _request(method: str, path: str, payload: dict | None = None) -> dict:
         name="Flutterwave",
         error=FlutterwaveError,
         unavailable=FlutterwaveUnavailable,
-        retry_codes=frozenset({429}),  # rate limited: retry later,
+        retry_codes=frozenset({429}),  # rate limited: retry later
     )
     if not isinstance(data, dict) or data.get("status") != "success":
         raise FlutterwaveError("Flutterwave did not accept the request.")
