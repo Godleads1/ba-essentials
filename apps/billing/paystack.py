@@ -6,20 +6,16 @@ there is no extra dependency to vet. Tests replace `_request`.
 """
 from __future__ import annotations
 
-import json
 import logging
-import urllib.error
 import urllib.parse
-import urllib.request
 
 from django.conf import settings
 
-from apps.core.http import USER_AGENT
+from apps.core.http import send_json
 
 logger = logging.getLogger("ba.billing")
 
 API_BASE = "https://api.paystack.co"
-TIMEOUT_SECONDS = 15
 # Paystack's hosted checkout. A checkout address anywhere else is refused, so a
 # tampered or unexpected API answer can't send a client to another site.
 CHECKOUT_HOSTS = frozenset({"checkout.paystack.com"})
@@ -37,30 +33,15 @@ def _request(method: str, path: str, payload: dict | None = None) -> dict:
     secret = settings.PAYSTACK_SECRET_KEY
     if not secret:
         raise PaystackError("Paystack is not configured.")
-    body = json.dumps(payload).encode("utf-8") if payload is not None else None
-    request = urllib.request.Request(
+    data = send_json(
         API_BASE + path,
-        data=body,
         method=method,
-        headers={
-            "Authorization": f"Bearer {secret}",
-            "User-Agent": USER_AGENT,
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        },
+        secret=secret,
+        payload=payload,
+        name="Paystack",
+        error=PaystackError,
+        unavailable=PaystackUnavailable,
     )
-    try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:  # fixed https host (API_BASE)
-            data = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        # 4xx: Paystack rejected it (don't retry); 5xx: their side (retry).
-        if exc.code >= 500:
-            raise PaystackUnavailable(f"Paystack returned {exc.code}.") from exc
-        raise PaystackError(f"Paystack returned {exc.code}.") from exc
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise PaystackUnavailable("Paystack could not be reached.") from exc
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise PaystackError("Paystack sent an unreadable answer.") from exc
     if not isinstance(data, dict) or data.get("status") is not True:
         raise PaystackError("Paystack did not accept the request.")
     result = data.get("data")
