@@ -12,6 +12,7 @@ In short:
 - Don't deploy, enable live payments or merge your own pull requests.
 - Report what you changed, what you tested and what you didn't.
 
+How the code is organised: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 Security notes: [docs/SECURITY.md](docs/SECURITY.md). Deployment notes:
 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and the step-by-step server guide
 [docs/HOSTINGER.md](docs/HOSTINGER.md) (Hostinger VPS, Docker, Cloudflare).
