@@ -11,11 +11,19 @@ from django.utils import timezone
 
 from apps.audit.models import AuditEvent
 from apps.billing import renewals
-from apps.billing.models import Invoice, InvoiceStatus, Subscription, SubscriptionStatus
+from apps.billing.models import Invoice, InvoiceStatus, Plan, Subscription, SubscriptionStatus
 from apps.core.exceptions import ValidationFailure
 from apps.tasks.models import Task, TaskStatus
 
-from .test_renewals import _subscribe, plans  # noqa: F401  (fixture)
+from .test_renewals import _subscribe
+
+
+@pytest.fixture
+def plans(db, organization):
+    call_command("seed_plans", stdout=open("/dev/null", "w"))  # noqa: SIM115
+    organization.country = "NG"
+    organization.save(update_fields=["country"])
+    return {p.slug: p for p in Plan.objects.all()}
 
 
 def _owner(owner):
