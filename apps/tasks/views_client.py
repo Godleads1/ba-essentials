@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.billing import services as billing
@@ -343,7 +344,7 @@ def provide_information(request, task_id):
             task, request.user, request.POST.get("information", "")
         )
     except DomainError as exc:
-        return handle_domain_error(request, exc, redirect_to="task-detail")
+        return handle_domain_error(request, exc, redirect_to=reverse("task-detail", args=[task.pk]))
     messages.success(request, "Thanks — the team has your information.")
     return redirect("task-detail", task_id=task.pk)
 
@@ -355,6 +356,6 @@ def cancel_task(request, task_id):
     try:
         services.cancel_by_client(task, request.user, request.POST.get("reason", ""))
     except DomainError as exc:
-        return handle_domain_error(request, exc, redirect_to="task-detail")
+        return handle_domain_error(request, exc, redirect_to=reverse("task-detail", args=[task.pk]))
     messages.success(request, "Request cancelled.")
     return redirect("task-detail", task_id=task.pk)
