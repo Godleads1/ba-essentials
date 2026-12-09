@@ -1,30 +1,23 @@
 from __future__ import annotations
 
 from django.contrib import messages
-from django.db.models import Count, Q, Sum
-from django.http import Http404, QueryDict
+from django.db.models import Count, Q
+from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
-from apps.accounts.decorators import staff_permission_required, staff_required
+from apps.accounts.decorators import staff_required
 from apps.accounts.models import StaffRole, User
 from apps.accounts.permissions import (
-    AUDIT_VIEW,
-    CLIENT_MANAGE,
-    CLIENT_VIEW,
     FEES_APPROVE,
     FEES_PREPARE,
     FEES_SETTLE,
-    FILES_VIEW_ALL,
     QUOTE_SEND,
     REVIEW_DECIDE,
-    TASK_ASSIGN,
     TASK_SCOPE,
-    TASK_TRIAGE,
     has_perm,
 )
-from apps.audit.models import AuditEvent
 from apps.billing import fees
 from apps.billing.models import FeeRequest, Invoice
 from apps.billing.plan_rules import outside_plan_region
@@ -34,14 +27,13 @@ from apps.core.countries import name_for as country_name
 from apps.core.exceptions import DomainError
 from apps.core.views import handle_domain_error
 from apps.organizations import services as organization_services
-from apps.organizations.models import AccountFlag, Organization
+from apps.organizations.models import AccountFlag
 from apps.quotes.forms import QuoteForm
-from apps.reviews.models import DeliverableVersion, DeliverableVersionStatus
+from apps.reviews.models import DeliverableVersionStatus
 from apps.tasks import services
 from apps.tasks.access import can_view_task, can_view_task_money, tasks_for
 from apps.tasks.models import (
     OPEN_STATUSES,
-    Assignment,
     AssignmentStatus,
     Task,
     TaskStatus,
@@ -51,6 +43,7 @@ from apps.tasks.transitions import Action, available_actions
 
 from . import staff_access
 from .forms import AssignForm, WorkLogForm
+from .views_clients import _current_plan_rank
 
 ACTIVE_GROUPS = {
     "new": [TaskStatus.SUBMITTED],
@@ -142,16 +135,16 @@ def pipeline(request):
         response = render(request, "banda/staff/_pipeline_board.html", data)
         response["Cache-Control"] = "no-store"
         return response
-    staff_access.log_list(request, "pipeline", count=data["shown"])  # once per visit, not per refresh
+    staff_access.log_list(
+        request, "pipeline", count=data["shown"]
+    )  # once per visit, not per refresh
     return render(request, "banda/staff/pipeline.html", data)
 
 
 @staff_required
 @require_GET
 def queue(request):
-    tasks = tasks_for(request.user).select_related(
-        "organization", "service_version__definition"
-    )
+    tasks = tasks_for(request.user).select_related("organization", "service_version__definition")
     status = request.GET.get("status", "")
     group = status.removeprefix("group:") if status.startswith("group:") else ""
     if group in ACTIVE_GROUPS:
@@ -173,7 +166,9 @@ def queue(request):
             assignments__specialist=request.user,
             assignments__status=AssignmentStatus.ACTIVE,
         )
-    rows = list(with_plan_priority(tasks.distinct()).order_by("-plan_priority", "-created_at")[:200])
+    rows = list(
+        with_plan_priority(tasks.distinct()).order_by("-plan_priority", "-created_at")[:200]
+    )
     staff_access.log_list(request, "queue", count=len(rows), searched=bool(query))
     return render(
         request,
@@ -210,7 +205,11 @@ def task_detail(request, task_id):
         .select_related("organization", "created_by", "service_version__definition")
         .first()
     )
-    if task is not None and not can_view_task(request.user, task) and can_view_task_money(request.user, task):
+    if (
+        task is not None
+        and not can_view_task(request.user, task)
+        and can_view_task_money(request.user, task)
+    ):
         return _task_money(request, task)
     task = _task(request, task_id)
     staff_access.log_task_opened(request, task, view="full")
@@ -256,8 +255,9 @@ def task_detail(request, task_id):
             "actions": actions,
             "fast_track_reason": fast_track_reason,
             "can_fast_track": Action.FAST_TRACK.value in actions,
-            "can_move_to_scoping": (Action.MOVE_TO_SCOPING.value in actions
-                                    and fast_track.was_fast_tracked(task)),
+            "can_move_to_scoping": (
+                Action.MOVE_TO_SCOPING.value in actions and fast_track.was_fast_tracked(task)
+            ),
             "next_step": next_step.for_task(task, actions, fast_track_reason),
             "assignment": assignment,
             "work_logs": assignment.work_logs.select_related("author")[:20] if assignment else [],
@@ -280,14 +280,18 @@ def task_detail(request, task_id):
             "can_release": Action.RELEASE.value in actions,
             "work_country_name": country_name(task.work_country),
             "outside_plan_region": outside_plan_region(task),
-            "can_confirm_country": has_perm(request.user, TASK_SCOPE) and task.status == TaskStatus.SCOPING,
+            "can_confirm_country": has_perm(request.user, TASK_SCOPE)
+            and task.status == TaskStatus.SCOPING,
             "country_fixed": bool(task.service_version.definition.work_country),
             "country_choices": country_choices(),
-            "account_flags": AccountFlag.objects.filter(organization=task.organization, resolved_at__isnull=True),
+            "account_flags": AccountFlag.objects.filter(
+                organization=task.organization, resolved_at__isnull=True
+            ),
             "can_resolve_flags": has_perm(request.user, QUOTE_SEND),
             "fee_requests": fee_requests,
             "fees_open": fees.has_open_fees(task),
-            "can_prepare_fees": has_perm(request.user, FEES_PREPARE) and task.status in fees.FEE_STATUSES,
+            "can_prepare_fees": has_perm(request.user, FEES_PREPARE)
+            and task.status in fees.FEE_STATUSES,
             "can_approve_fees": has_perm(request.user, FEES_APPROVE),
             "can_settle_fees": has_perm(request.user, FEES_SETTLE),
             "is_active_specialist": bool(
@@ -305,15 +309,19 @@ def _task_money(request, task):
         .select_related("invoice", "prepared_by", "approved_by")
         .prefetch_related("lines__evidence", "lines__receipt")
     )
-    return render(request, "banda/staff/task_money.html", {
-        "task": task,
-        "invoices": Invoice.objects.filter(task=task).order_by("-issued_at"),
-        "fee_requests": fee_requests,
-        "fees_open": fees.has_open_fees(task),
-        "can_prepare_fees": False,
-        "can_approve_fees": has_perm(request.user, FEES_APPROVE),
-        "can_settle_fees": has_perm(request.user, FEES_SETTLE),
-    })
+    return render(
+        request,
+        "banda/staff/task_money.html",
+        {
+            "task": task,
+            "invoices": Invoice.objects.filter(task=task).order_by("-issued_at"),
+            "fee_requests": fee_requests,
+            "fees_open": fees.has_open_fees(task),
+            "can_prepare_fees": False,
+            "can_approve_fees": has_perm(request.user, FEES_APPROVE),
+            "can_settle_fees": has_perm(request.user, FEES_SETTLE),
+        },
+    )
 
 
 def _run(request, task_id, func):
@@ -322,7 +330,9 @@ def _run(request, task_id, func):
         func(task)
     except DomainError as exc:
         # Back to this request with the reason shown (the name alone can't be reversed).
-        return handle_domain_error(request, exc, redirect_to=reverse("staff-task-detail", args=[task.pk]))
+        return handle_domain_error(
+            request, exc, redirect_to=reverse("staff-task-detail", args=[task.pk])
+        )
     return redirect("staff-task-detail", task_id=task.pk)
 
 
@@ -345,7 +355,9 @@ def fast_track_start(request, task_id):
 
     def action(task):
         fast_track.start(task, request.user)
-        messages.success(request, "Started: covered by the client's plan. Assign a specialist next.")
+        messages.success(
+            request, "Started: covered by the client's plan. Assign a specialist next."
+        )
 
     return _run(request, task_id, action)
 
@@ -366,9 +378,7 @@ def fast_track_undo(request, task_id):
 @require_POST
 def request_information(request, task_id):
     def action(task):
-        services.request_information(
-            task, request.user, request.POST.get("question", "")
-        )
+        services.request_information(task, request.user, request.POST.get("question", ""))
         messages.info(request, "The client has been asked for more information.")
 
     return _run(request, task_id, action)
@@ -396,9 +406,7 @@ def assign(request, task_id):
             from apps.core.exceptions import ValidationFailure
 
             raise ValidationFailure("Choose an active specialist.")
-        services.assign_task(
-            task, request.user, specialist, note=request.POST.get("note", "")
-        )
+        services.assign_task(task, request.user, specialist, note=request.POST.get("note", ""))
         messages.success(request, f"Assigned to {specialist.full_name or specialist.email}.")
 
     return _run(request, task_id, action)
@@ -495,386 +503,6 @@ def cancel(request, task_id):
         messages.info(request, "Request cancelled.")
 
     return _run(request, task_id, action)
-
-
-CLIENTS_PER_PAGE = 50
-CLIENT_PLAN_FILTERS = {"none": "No current plan", "1": "Starter", "2": "Growth", "3": "Dedicated"}
-CLIENT_SHOW_FILTERS = {"open": "Has open requests", "needs-manager": "Dedicated without a manager",
-                       "pilot": "Founders Pilot"}
-CLIENT_QUERY_KEYS = ("q", "plan", "show", "page")
-
-
-def _current_plan_rank(prefix: str = ""):
-    """The rank of a business's plan while it is paid or in grace (0 when none), as a query
-    expression. `prefix` is the path to the organization, e.g. "organization__"."""
-    from django.db.models import Case, F, IntegerField, Value, When
-    from django.utils import timezone
-
-    now = timezone.now()
-    sub = f"{prefix}subscription__"
-    return Case(
-        When(**{f"{sub}status": "active", f"{sub}period_start__lte": now, f"{sub}grace_until__gte": now},
-             then=F(f"{sub}plan__rank")),
-        When(**{f"{sub}status": "active", f"{sub}period_start__lte": now, f"{sub}period_end__gte": now},
-             then=F(f"{sub}plan__rank")),
-        default=Value(0), output_field=IntegerField(),
-    )
-
-
-def _client_search(query: str) -> Q:
-    """Business name, or a member's name, email or phone. A Nigerian number typed as 0803...
-    also matches its stored +234803... form."""
-    condition = (Q(name__icontains=query) | Q(memberships__user__full_name__icontains=query)
-                 | Q(memberships__user__email__icontains=query))
-    digits = "".join(ch for ch in query if ch.isdigit())
-    if len(digits) >= 4:
-        condition |= Q(memberships__user__phone__contains=digits)
-        if digits.startswith("0") and len(digits) >= 5:
-            condition |= Q(memberships__user__phone__contains="234" + digits[1:])
-    return condition
-
-
-def _clients_query_string(source) -> str:
-    """Only the Clients page's own filters, so a redirect back can't be pointed anywhere else."""
-    kept = QueryDict(mutable=True)
-    for key in CLIENT_QUERY_KEYS:
-        value = (source.get(key) or "").strip()[:100]
-        if value:
-            kept[key] = value
-    return kept.urlencode()
-
-
-@staff_permission_required(CLIENT_VIEW)
-@require_GET
-def clients(request):
-    from django.core.paginator import Paginator
-
-    from apps.billing import pilot
-    from apps.organizations import account_manager
-
-    query = (request.GET.get("q") or "").strip()[:100]
-    plan = request.GET.get("plan", "")
-    plan = plan if plan in CLIENT_PLAN_FILTERS else ""
-    show = request.GET.get("show", "")
-    show = show if show in CLIENT_SHOW_FILTERS else ""
-
-    organizations = Organization.objects.annotate(
-        plan_rank=_current_plan_rank(),
-        task_total=Count("tasks", distinct=True),
-        open_total=Count("tasks", filter=Q(tasks__status__in=OPEN_STATUSES), distinct=True),
-    )
-    if query:
-        matching = Organization.objects.filter(_client_search(query)).values("pk")
-        organizations = organizations.filter(pk__in=matching)
-    if plan:
-        organizations = organizations.filter(plan_rank=0 if plan == "none" else int(plan))
-    if show == "open":
-        organizations = organizations.filter(open_total__gt=0)
-    elif show == "pilot":
-        organizations = organizations.filter(founders_pilot_at__isnull=False)
-    elif show == "needs-manager":
-        organizations = organizations.filter(plan_rank__gte=account_manager.DEDICATED_RANK).filter(
-            Q(account_manager__isnull=True) | Q(account_manager__is_active=False)
-            | ~Q(account_manager__staff_role__in=account_manager.MANAGER_ROLES))
-    organizations = organizations.select_related("subscription__plan", "account_manager").order_by("name", "pk")
-
-    page = Paginator(organizations, CLIENTS_PER_PAGE).get_page(request.GET.get("page"))
-    for organization in page.object_list:
-        organization.current_plan = organization.subscription.plan if organization.plan_rank else None
-        # The Dedicated plan promises a named account manager: flag any without one.
-        organization.needs_manager = bool(
-            organization.plan_rank >= account_manager.DEDICATED_RANK
-            and account_manager.manager_for(organization) is None
-        )
-    # Super admins only: the people in each business, with their contact details.
-    show_contacts = request.user.is_superuser
-    if show_contacts:
-        from apps.organizations.models import Membership
-
-        people: dict = {}
-        for membership in (Membership.objects.filter(organization__in=page.object_list)
-                           .select_related("user").order_by("role", "user__full_name")):
-            people.setdefault(membership.organization_id, []).append(membership)
-        for organization in page.object_list:
-            organization.people = people.get(organization.pk, [])
-    filtered = bool(query or plan or show)
-    staff_access.log_list(request, "clients", count=len(page.object_list), searched=filtered)
-    if show_contacts:
-        from apps.audit import services as audit_service
-
-        audit_service.record(action="staff.client_contacts_viewed", actor=request.user, resource_type="list",
-                             resource_id="clients", metadata={"businesses": len(page.object_list)})
-    base = _clients_query_string({"q": query, "plan": plan, "show": show})
-    return render(request, "banda/staff/clients.html", {
-        "page": page,
-        "organizations": page.object_list,
-        "query": query,
-        "plan": plan,
-        "show": show,
-        "plans": CLIENT_PLAN_FILTERS.items(),
-        "shows": CLIENT_SHOW_FILTERS.items(),
-        "filtered": filtered,
-        "page_query": base + "&" if base else "",
-        "return_query": _clients_query_string(request.GET),
-        "can_manage": has_perm(request.user, CLIENT_MANAGE),
-        "managers": list(account_manager.eligible_managers()) if has_perm(request.user, CLIENT_MANAGE) else [],
-        "pilot": pilot.summary(),
-        "show_contacts": show_contacts,
-    })
-
-
-def _back_to_clients(request):
-    """Back to the Clients page with the search and filters the form was sent from."""
-    query = _clients_query_string(QueryDict(request.POST.get("return_query", "")))
-    url = reverse("staff-clients")
-    return redirect(f"{url}?{query}" if query else url)
-
-
-@staff_permission_required(CLIENT_MANAGE)
-@require_POST
-def set_account_manager(request, organization_id):
-    from apps.organizations import account_manager
-
-    organization = Organization.objects.filter(pk=organization_id).first()
-    if organization is None:
-        raise Http404("Client not found")
-    raw = (request.POST.get("manager") or "").strip()
-    manager = None
-    if raw:
-        manager = account_manager.eligible_managers().filter(pk=raw).first() if _is_uuid(raw) else None
-        if manager is None:
-            messages.error(request, "Choose an active Operations, Support or Admin team member.")
-            return _back_to_clients(request)
-    try:
-        account_manager.set_account_manager(actor=request.user, organization=organization, manager=manager)
-    except DomainError as exc:
-        messages.error(request, exc.message)
-        return _back_to_clients(request)
-    if manager:
-        messages.success(request, f"{manager.full_name or manager.email} is now the account manager for {organization.name}.")
-    else:
-        messages.success(request, f"{organization.name} no longer has an account manager.")
-    return _back_to_clients(request)
-
-
-def _is_uuid(value: str) -> bool:
-    import uuid
-
-    try:
-        uuid.UUID(value)
-    except ValueError:
-        return False
-    return True
-
-
-@staff_permission_required(TASK_TRIAGE)
-@require_GET
-def needs_information(request):
-    tasks = (
-        tasks_for(request.user)
-        .filter(status=TaskStatus.NEEDS_INFORMATION)
-        .select_related("organization", "service_version__definition")
-        .order_by("updated_at")[:200]
-    )
-    staff_access.log_list(request, "needs_information", count=len(tasks))
-    return render(request, "banda/staff/needs_information.html", {"tasks": tasks})
-
-
-@staff_permission_required(TASK_SCOPE)
-@require_GET
-def scoping_queue(request):
-    tasks = (
-        tasks_for(request.user)
-        .filter(
-            status__in=[
-                TaskStatus.SCOPING,
-                TaskStatus.AWAITING_CLIENT_APPROVAL,
-                TaskStatus.AWAITING_PAYMENT,
-            ]
-        )
-        .select_related("organization", "service_version__definition")
-        .prefetch_related("quote__versions")
-        .order_by("updated_at")[:200]
-    )
-    rows = []
-    for task in tasks:
-        quote = getattr(task, "quote", None)
-        rows.append(
-            {
-                "task": task,
-                "version": quote.versions.first() if quote is not None else None,
-            }
-        )
-    staff_access.log_list(request, "scoping", count=len(rows))
-    return render(request, "banda/staff/scoping.html", {"rows": rows})
-
-
-@staff_permission_required(TASK_ASSIGN)
-@require_GET
-def workload(request):
-    visible = tasks_for(request.user)
-    specialists = (
-        User.objects.filter(staff_role=StaffRole.SPECIALIST, is_active=True)
-        .annotate(
-            active_cases=Count(
-                "assignments",
-                filter=Q(
-                    assignments__status=AssignmentStatus.ACTIVE,
-                    assignments__task__status__in=OPEN_STATUSES,
-                ),
-                distinct=True,
-            ),
-            logged_minutes=Sum(
-                "assignments__work_logs__minutes",
-                filter=Q(assignments__status=AssignmentStatus.ACTIVE),
-            ),
-        )
-        .order_by("full_name", "email")
-    )
-    assignments = (
-        Assignment.objects.filter(
-            status=AssignmentStatus.ACTIVE,
-            task__in=visible,
-            task__status__in=OPEN_STATUSES,
-        )
-        .select_related("specialist", "task", "task__organization")
-        .order_by("specialist_id", "task__due_date")
-    )
-    cases_by_specialist: dict = {}
-    for assignment in assignments:
-        cases_by_specialist.setdefault(assignment.specialist_id, []).append(assignment.task)
-    roster = [
-        {"specialist": specialist, "cases": cases_by_specialist.get(specialist.pk, [])}
-        for specialist in specialists
-    ]
-    ready = (
-        visible.filter(status=TaskStatus.READY_FOR_ASSIGNMENT)
-        .select_related("organization", "service_version__definition")
-        .order_by("due_date")[:50]
-    )
-    staff_access.log_list(request, "workload", count=len(ready))
-    return render(
-        request,
-        "banda/staff/workload.html",
-        {"roster": roster, "ready": ready},
-    )
-
-
-@staff_permission_required(FILES_VIEW_ALL)
-@require_GET
-def deliverables_queue(request):
-    tasks = list(
-        tasks_for(request.user)
-        .filter(
-            status__in=[
-                TaskStatus.INTERNAL_REVIEW,
-                TaskStatus.REWORK_REQUIRED,
-                TaskStatus.APPROVED_FOR_RELEASE,
-            ]
-        )
-        .select_related("organization", "service_version__definition", "deliverable")
-        .order_by("-updated_at")[:200]
-    )
-    latest: dict = {}
-    counts: dict = {}
-    versions = (
-        DeliverableVersion.objects.filter(deliverable__task__in=tasks)
-        .select_related("file", "submitted_by")
-        .order_by("deliverable_id", "-version_number")
-    )
-    for version in versions:
-        counts[version.deliverable_id] = counts.get(version.deliverable_id, 0) + 1
-        latest.setdefault(version.deliverable_id, version)
-    rows = []
-    for task in tasks:
-        deliverable = getattr(task, "deliverable", None)
-        deliverable_id = deliverable.pk if deliverable is not None else None
-        rows.append(
-            {
-                "task": task,
-                "version": latest.get(deliverable_id),
-                "version_count": counts.get(deliverable_id, 0),
-            }
-        )
-    staff_access.log_list(request, "deliverables", count=len(rows))
-    return render(request, "banda/staff/deliverables.html", {"rows": rows})
-
-
-@staff_required
-@require_GET
-def my_cases(request):
-    assignments = (
-        Assignment.objects.filter(specialist=request.user, status=AssignmentStatus.ACTIVE)
-        .select_related("task", "task__organization", "task__service_version__definition")
-        .annotate(logged_minutes=Sum("work_logs__minutes"))
-        .order_by("task__due_date")
-    )
-    completed = (
-        Assignment.objects.filter(specialist=request.user, status=AssignmentStatus.COMPLETED)
-        .select_related("task", "task__organization")
-        .order_by("-completed_at")[:20]
-    )
-    staff_access.log_list(request, "my_cases", count=len(assignments))
-    return render(
-        request,
-        "banda/staff/my_cases.html",
-        {"assignments": assignments, "completed": completed},
-    )
-
-
-def _parse_day(raw):
-    from datetime import date
-
-    try:
-        return date.fromisoformat((raw or "").strip())
-    except ValueError:
-        return None
-
-
-@staff_permission_required(AUDIT_VIEW)
-@require_GET
-def audit_log(request):
-    events = AuditEvent.objects.select_related("actor", "organization")
-    action = (request.GET.get("action") or "").strip()
-    result = (request.GET.get("result") or "").strip()
-    query = (request.GET.get("q") or "").strip()
-    if action:
-        events = events.filter(action=action)
-    if result in AuditEvent.Result.values:
-        events = events.filter(result=result)
-    else:
-        result = ""
-    start, end = _parse_day(request.GET.get("from")), _parse_day(request.GET.get("to"))
-    if start:
-        events = events.filter(created_at__date__gte=start)
-    if end:
-        events = events.filter(created_at__date__lte=end)
-    if query:
-        events = events.filter(
-            Q(resource_id__icontains=query)
-            | Q(reason__icontains=query)
-            | Q(actor__email__icontains=query)
-            | Q(organization__name__icontains=query)
-        )
-    actions = (
-        AuditEvent.objects.values_list("action", flat=True).distinct().order_by("action")
-    )
-    events = list(events[:200])
-    staff_access.log_list(request, "audit_log", count=len(events), searched=bool(query))
-    return render(
-        request,
-        "banda/staff/audit.html",
-        {
-            "events": events,
-            "actions": actions,
-            "result_choices": AuditEvent.Result.choices,
-            "selected_action": action,
-            "selected_result": result,
-            "query": query,
-            "date_from": start.isoformat() if start else "",
-            "date_to": end.isoformat() if end else "",
-        },
-    )
 
 
 @staff_required

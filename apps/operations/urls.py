@@ -1,19 +1,19 @@
 from django.urls import path
 
-from . import views
+from . import views, views_audit, views_clients, views_queues
 
 urlpatterns = [
     path("", views.dashboard, name="staff-dashboard"),
     path("pipeline/", views.pipeline, name="staff-pipeline"),
     path("queue/", views.queue, name="staff-queue"),
-    path("needs-information/", views.needs_information, name="staff-needs-information"),
-    path("scoping/", views.scoping_queue, name="staff-scoping"),
-    path("assignments/", views.workload, name="staff-workload"),
-    path("deliverables/", views.deliverables_queue, name="staff-deliverables"),
-    path("my-cases/", views.my_cases, name="staff-my-cases"),
-    path("audit/", views.audit_log, name="staff-audit"),
-    path("clients/", views.clients, name="staff-clients"),
-    path("clients/<uuid:organization_id>/account-manager/", views.set_account_manager,
+    path("needs-information/", views_queues.needs_information, name="staff-needs-information"),
+    path("scoping/", views_queues.scoping_queue, name="staff-scoping"),
+    path("assignments/", views_queues.workload, name="staff-workload"),
+    path("deliverables/", views_queues.deliverables_queue, name="staff-deliverables"),
+    path("my-cases/", views_queues.my_cases, name="staff-my-cases"),
+    path("audit/", views_audit.audit_log, name="staff-audit"),
+    path("clients/", views_clients.clients, name="staff-clients"),
+    path("clients/<uuid:organization_id>/account-manager/", views_clients.set_account_manager,
          name="staff-client-account-manager"),
     path("tasks/<uuid:task_id>/", views.task_detail, name="staff-task-detail"),
     path("tasks/<uuid:task_id>/triage/", views.triage, name="staff-task-triage"),

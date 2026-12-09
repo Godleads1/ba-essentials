@@ -28,7 +28,7 @@ def _post(url, raw, ip="203.0.113.7", **headers):
 @pytest.mark.parametrize("url", [PAYSTACK, FLUTTERWAVE])
 def test_oversized_messages_are_refused_before_the_signature_is_checked(url, monkeypatch):
     checked = []
-    monkeypatch.setattr("apps.billing.services._verify_signature", lambda *a, **k: checked.append(1) or True)
+    monkeypatch.setattr("apps.billing.provider_events._verify_signature", lambda *a, **k: checked.append(1) or True)
     big = b'{"x":"' + b"a" * (views_webhook.MAX_BODY_BYTES + 1) + b'"}'
     assert _post(url, big).status_code == 413
     assert checked == []
