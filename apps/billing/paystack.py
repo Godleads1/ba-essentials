@@ -41,6 +41,7 @@ def _request(method: str, path: str, payload: dict | None = None) -> dict:
         name="Paystack",
         error=PaystackError,
         unavailable=PaystackUnavailable,
+        retry_codes=frozenset({429}),  # rate limited: retry later
     )
     if not isinstance(data, dict) or data.get("status") is not True:
         raise PaystackError("Paystack did not accept the request.")

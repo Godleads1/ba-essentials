@@ -67,12 +67,12 @@ def test_temporary_failures_are_unavailable(name, raises):
         _call(name, raises=raises)
 
 
-def test_rate_limiting_is_temporary_for_flutterwave_only():
-    with pytest.raises(flutterwave.FlutterwaveUnavailable):
-        _call("flutterwave", raises=_http(429))
-    with pytest.raises(paystack.PaystackError) as caught:
-        _call("paystack", raises=_http(429))
-    assert not isinstance(caught.value, paystack.PaystackUnavailable)
+@pytest.mark.parametrize("name", ["paystack", "flutterwave"])
+def test_rate_limiting_is_temporary(name):
+    module = MODULES[name]
+    unavailable = module.PaystackUnavailable if name == "paystack" else module.FlutterwaveUnavailable
+    with pytest.raises(unavailable):
+        _call(name, raises=_http(429))
 
 
 @pytest.mark.parametrize("name", ["paystack", "flutterwave"])
