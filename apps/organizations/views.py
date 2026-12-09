@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.core.exceptions import DomainError
@@ -154,6 +155,7 @@ def accept_invitation(request, token):
         invitation is not None
         and invitation.accepted_at is None
         and invitation.revoked_at is None
+        and invitation.expires_at > timezone.now()
     )
     return render(
         request,
