@@ -6,4 +6,4 @@ cryptography==50.0.2
 phonenumbers==9.0.44
 pillow==13.0.0
 pypdf==7.2.0
-sentry-sdk==2.75.0
+sentry-sdk==3.0.2
