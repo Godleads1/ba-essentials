@@ -9,21 +9,17 @@ at its edges so the rest of the app always works in minor units.
 """
 from __future__ import annotations
 
-import json
 import logging
-import urllib.error
 import urllib.parse
-import urllib.request
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.conf import settings
 
-from apps.core.http import USER_AGENT
+from apps.core.http import send_json
 
 logger = logging.getLogger("ba.billing")
 
 API_BASE = "https://api.flutterwave.com/v3"
-TIMEOUT_SECONDS = 15
 # Flutterwave's hosted checkout. Any other address is refused.
 CHECKOUT_HOSTS = frozenset({"checkout.flutterwave.com", "checkout-v3.flutterwave.com"})
 # Test mode's hosted checkout. Accepted only while the secret key is a test key, so a live
@@ -55,30 +51,16 @@ def _request(method: str, path: str, payload: dict | None = None) -> dict:
     secret = settings.FLUTTERWAVE_SECRET_KEY
     if not secret:
         raise FlutterwaveError("Flutterwave is not configured.")
-    body = json.dumps(payload).encode("utf-8") if payload is not None else None
-    request = urllib.request.Request(
+    data = send_json(
         API_BASE + path,
-        data=body,
         method=method,
-        headers={
-            "Authorization": f"Bearer {secret}",
-            "User-Agent": USER_AGENT,
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        },
+        secret=secret,
+        payload=payload,
+        name="Flutterwave",
+        error=FlutterwaveError,
+        unavailable=FlutterwaveUnavailable,
+        retry_codes=frozenset({429}),  # rate limited: retry later,
     )
-    try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:  # fixed https host (API_BASE)
-            data = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        # 5xx and 429 (rate limited) are temporary: retry later.
-        if exc.code >= 500 or exc.code == 429:
-            raise FlutterwaveUnavailable(f"Flutterwave returned {exc.code}.") from exc
-        raise FlutterwaveError(f"Flutterwave returned {exc.code}.") from exc
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise FlutterwaveUnavailable("Flutterwave could not be reached.") from exc
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise FlutterwaveError("Flutterwave sent an unreadable answer.") from exc
     if not isinstance(data, dict) or data.get("status") != "success":
         raise FlutterwaveError("Flutterwave did not accept the request.")
     result = data.get("data")
