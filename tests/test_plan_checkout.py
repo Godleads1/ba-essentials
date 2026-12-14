@@ -8,11 +8,12 @@ import io
 import json
 import urllib.error
 import urllib.request
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from django.conf import settings
 from django.test import Client
+from django.utils import timezone
 
 from apps.audit.models import AuditEvent
 from apps.billing import paystack
@@ -274,17 +275,19 @@ def test_forged_webhook_is_rejected_before_asking_paystack(owner, growth, fake_p
 
 @pytest.mark.django_db
 def test_paying_early_extends_instead_of_losing_days(owner, organization, growth, fake_paystack):
-    now = datetime(2026, 11, 13, 12, 0, tzinfo=UTC)
+    # Relative to today: a fixed date stops being "early" once it has passed.
+    start = timezone.now().replace(microsecond=0) - timedelta(days=1)
+    end = billing.add_months(start, 1)
     current = Subscription.objects.create(
-        organization=organization, plan=growth, period_start=now, period_end=billing.add_months(now, 1),
+        organization=organization, plan=growth, period_start=start, period_end=end,
         status=SubscriptionStatus.ACTIVE,
     )
     invoice = Invoice.objects.create(number="INV-T-1", organization=organization, plan=growth,
                                      amount_minor=GROWTH_PRICE, currency="NGN")
     billing._activate_subscription(invoice)
     current.refresh_from_db()
-    assert current.period_start == datetime(2026, 12, 13, 12, 0, tzinfo=UTC)
-    assert current.period_end == datetime(2027, 1, 13, 12, 0, tzinfo=UTC)
+    assert current.period_start == end
+    assert current.period_end == billing.add_months(end, 1)
 
 
 def test_month_arithmetic_clamps_to_shorter_months():
