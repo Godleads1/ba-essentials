@@ -388,6 +388,8 @@ migration check, deploy check, and dependency audit.
   edge header the proxy overwrites (`CLIENT_IP_HEADER`). `check --deploy` warns
   (`banda.W001`) when neither is set.
 - Regression tests: `tests/test_security_audit_fixes.py`.
+- Confirming an email address with a code never skips the authenticator: an account with
+  two-factor on goes on to the authenticator step (penetration test, 14 Dec 2026).
 - Security alerts (`apps/audit/alerts.py`), emailed through the outbox to
   `SECURITY_ALERT_EMAILS` and throttled to one an hour per rule and account:
   a staff account locked out or turning off its second factor; 5 wrong

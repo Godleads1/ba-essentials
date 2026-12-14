@@ -123,6 +123,11 @@ def verify_email(request):
                 form.add_error("code", exc.message)
             else:
                 request.session.pop("pending_verify_email", None)
+                if user.mfa_enabled:
+                    # An emailed code proves the inbox, not the authenticator: ask for it too.
+                    request.session["pending_mfa_user"] = str(user.pk)
+                    request.session["pending_mfa_cv"] = user.credential_version
+                    return redirect("login-mfa")
                 services.establish_session(request, user)
                 messages.success(request, "Your email is verified. Welcome aboard.")
                 if memberships_for(user).exists():

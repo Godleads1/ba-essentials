@@ -142,3 +142,28 @@ def test_deploy_check_warns_when_no_proxy_setting_is_given():
 @override_settings(TRUSTED_PROXY_COUNT=1)
 def test_deploy_check_is_quiet_once_configured():
     assert "banda.W001" not in [m.id for m in run_checks(include_deployment_checks=True)]
+
+
+@pytest.mark.django_db
+def test_confirming_an_email_still_asks_for_the_authenticator(monkeypatch):
+    """Penetration test 14 Dec 2026: an unconfirmed staff email let the emailed code skip 2FA."""
+    import pyotp
+
+    from apps.accounts import services
+    from apps.accounts.mfa import encrypt_secret
+
+    from .conftest import PASSWORD
+
+    secret = pyotp.random_base32()
+    staff = make_user("unconfirmed@example.test", staff_role="operations", mfa=True, is_staff=True,
+                      email_verified_at=None, mfa_secret_encrypted=encrypt_secret(secret))
+    sent = {}
+    monkeypatch.setattr(services, "_send_code_email", lambda user, purpose, code: sent.update(code=code))
+    c = Client()
+    c.post("/login/staff/", {"email": staff.email, "password": PASSWORD})
+    response = c.post("/verify/", {"code": sent["code"]})
+
+    assert response["Location"] == "/login/mfa/"
+    assert c.get("/staff/").status_code == 302  # not signed in yet
+    response = c.post("/login/mfa/", {"code": pyotp.TOTP(secret).now()})
+    assert c.get("/staff/").status_code == 200
